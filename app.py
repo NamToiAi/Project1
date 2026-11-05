@@ -89,6 +89,12 @@ with col_left:
     st.subheader("1. Tải lên tệp âm thanh truy vấn")
     uploaded_file = st.file_uploader("Chọn file âm thanh (.wav hoặc .mp3):", type=["wav", "mp3"])
 
+    with st.expander("⚙️ Cấu hình ngưỡng nhạy nhận diện (Threshold Tuning)", expanded=False):
+        inst_thresh = st.slider("Ngưỡng phát hiện Nhạc cụ (%)", min_value=5, max_value=60, value=25, step=5) / 100.0
+        genre_thresh = st.slider("Ngưỡng nhận diện Thể loại (%)", min_value=5, max_value=60, value=25, step=5) / 100.0
+        mood_thresh = st.slider("Ngưỡng nhận diện Sắc thái (%)", min_value=3, max_value=40, value=10, step=1) / 100.0
+        st.caption("Cơ chế Max-Activation Pooling sẽ giữ lại nhạc cụ nổi trội ngay tại thời điểm cao trào của bài hát.")
+
     if uploaded_file is not None:
         st.audio(uploaded_file, format=uploaded_file.type)
         temp_path = os.path.join("./", f"temp_{uploaded_file.name}")
@@ -142,11 +148,16 @@ with col_right:
             ranked.sort(key=lambda x: (-x[1], x[2]))
             elapsed = time.time() - start_time
 
-            # Tính vector trung bình toàn bài phục vụ Tagger Head
-            mean_embedding = np.mean(collected_embeddings, axis=0) if collected_embeddings else None
-
-            # Trích xuất toàn diện hồ sơ âm nhạc qua module audio_profiler
-            music_profile = profile_audio_track(y, mean_embedding, tagger_model, device)
+            # Phân tích hồ sơ âm nhạc: Truyền toàn bộ danh sách vector các lát cắt để Max-Pool
+            music_profile = profile_audio_track(
+                y, 
+                collected_embeddings, 
+                tagger_model, 
+                device,
+                inst_threshold=inst_thresh,
+                genre_threshold=genre_thresh,
+                mood_threshold=mood_thresh
+            )
 
             # Dọn dẹp file tạm an toàn
             if os.path.exists(temp_path):
@@ -155,7 +166,7 @@ with col_right:
         if ranked:
             top1_song, top1_votes, top1_min_d, top1_avg_d = ranked[0]
             
-            # Ngưỡng nhận diện hợp lệ (Threshold Guardrail)
+            # Ngưỡng nhận diện hợp lệ
             is_recognized = (top1_votes >= max(2, int(num_slices * 0.15))) and (top1_min_d <= 0.85)
 
             if is_recognized:
@@ -170,7 +181,6 @@ with col_right:
                 st.warning("⚠️ **Bài hát chưa có trong cơ sở dữ liệu (Out-of-Distribution - OOD)!**")
                 st.info("Hệ thống không tìm thấy bản ghi gốc tương ứng trong kho nhạc, nhưng đã tự động trích xuất đầy đủ hồ sơ âm học bên dưới để gợi ý tìm kiếm theo gu.")
 
-            # Bảng xếp hạng Top-10 ứng viên
             with st.expander("🔍 Xem chi tiết bảng xếp hạng Top-10 ứng viên FAISS", expanded=is_recognized):
                 df_display = []
                 for r, (s_name, votes, min_d, avg_d) in enumerate(ranked[:10], start=1):
@@ -187,23 +197,21 @@ with col_right:
             st.divider()
             st.subheader("🎼 3. Hồ sơ đặc trưng âm nhạc (Music Profiling & Semantic Tagging)")
             
-            # Chỉ số DSP vật lý
             m1, m2, m3 = st.columns(3)
             m1.metric("Nhịp độ (Tempo / BPM)", f"{music_profile['bpm']} BPM")
             m2.metric("Chủ âm (Estimated Key)", music_profile['key'])
             m3.metric("Mức độ năng lượng (Energy)", music_profile['energy'].split(' ')[0])
 
-            # Thuộc tính phong cách, nhạc cụ và sắc thái
-            st.markdown("#### Thuộc tính phân loại ngữ nghĩa:")
+            st.markdown("#### Thuộc tính phân loại ngữ nghĩa (Đa nhãn):")
             
-            genre_str = ", ".join([f"`{g[0]}` ({g[1]}%)" if g[1] > 0 else f"`{g[0]}`" for g in music_profile['genres']])
-            st.markdown(f"* **Thể loại âm nhạc (Genre):** {genre_str}")
+            genre_tags = " ".join([f"`{g[0]}` ({g[1]}%)" for g in music_profile['genres']])
+            st.markdown(f"* **Thể loại nhận diện (Genres):** {genre_tags}")
 
-            inst_str = ", ".join([f"`{inst[0]}` ({inst[1]}%)" if inst[1] > 0 else f"`{inst[0]}`" for inst in music_profile['instruments']])
-            st.markdown(f"* **Nhạc cụ nhận diện chủ đạo:** {inst_str}")
+            inst_tags = " ".join([f"`{inst[0]}` ({inst[1]}%)" for inst in music_profile['instruments']])
+            st.markdown(f"* **Các nhạc cụ nhận diện được:** {inst_tags}")
 
-            mood_str = ", ".join([f"`{m[0]}` ({m[1]}%)" if m[1] > 0 else f"`{m[0]}`" for m in music_profile['moods']])
-            st.markdown(f"* **Sắc thái cảm xúc (Mood / Atmosphere):** {mood_str}")
+            mood_tags = " ".join([f"`{m[0]}` ({m[1]}%)" for m in music_profile['moods']])
+            st.markdown(f"* **Sắc thái cảm xúc phát hiện:** {mood_tags}")
 
         else:
             st.error("Không thể xử lý tín hiệu âm thanh hoặc không tìm thấy vector phù hợp.")
