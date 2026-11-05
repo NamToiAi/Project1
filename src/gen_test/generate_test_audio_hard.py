@@ -27,9 +27,28 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
     except Exception:
         pass
 
-# Tự động định vị project root bất kể script được chạy từ thư mục gốc hay testing/
+# Tự động định vị project root (Project1) bằng cách dò tìm cấu trúc thư mục đặc trưng
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..')) if os.path.basename(SCRIPT_DIR) == 'testing' else SCRIPT_DIR
+
+
+def get_project_root() -> str:
+    curr = SCRIPT_DIR
+    while curr:
+        if os.path.isdir(os.path.join(curr, 'src')) and (
+            os.path.isdir(os.path.join(curr, 'dataset')) or
+            os.path.isdir(os.path.join(curr, 'test_queries')) or
+            os.path.isdir(os.path.join(curr, 'database'))
+        ):
+            return curr
+        parent = os.path.dirname(curr)
+        if parent == curr:
+            break
+        curr = parent
+    # Dự phòng: lùi 2 cấp thư mục từ src/gen_test/ về thư mục gốc Project1
+    return os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
+
+
+PROJECT_ROOT = get_project_root()
 
 # Cấu hình các tham số Hard Benchmark
 DEFAULT_SAMPLE_RATE = 22050
@@ -46,16 +65,29 @@ AUDIO_EXTENSIONS = ('.mp3', '.wav', '.flac', '.ogg', '.m4a')
 def scan_audio_files(directories: List[str]) -> List[str]:
     """
     Quét đệ quy tất cả các file âm thanh hợp lệ trong danh sách thư mục.
+    Tự động đối chiếu với PROJECT_ROOT và thư mục dataset/ nếu là đường dẫn tương đối.
     """
     found_files = []
+    scanned_dirs = set()
+
     for directory in directories:
-        # Hỗ trợ cả đường dẫn tương đối từ project root
-        resolved_dir = directory if os.path.isabs(directory) else os.path.join(PROJECT_ROOT, directory)
-        if not os.path.exists(resolved_dir):
-            continue
-        for ext in AUDIO_EXTENSIONS:
-            found_files.extend(glob.glob(os.path.join(resolved_dir, f"*{ext}")))
-            found_files.extend(glob.glob(os.path.join(resolved_dir, f"**/*{ext}"), recursive=True))
+        candidate_dirs = []
+        if os.path.isabs(directory):
+            candidate_dirs.append(directory)
+        else:
+            # Ưu tiên tìm trực tiếp dưới PROJECT_ROOT, sau đó dưới PROJECT_ROOT/dataset/, và cwd
+            candidate_dirs.append(os.path.join(PROJECT_ROOT, directory))
+            candidate_dirs.append(os.path.join(PROJECT_ROOT, 'dataset', directory))
+            candidate_dirs.append(os.path.abspath(directory))
+
+        for c_dir in candidate_dirs:
+            norm_c_dir = os.path.normpath(c_dir)
+            if os.path.exists(norm_c_dir) and norm_c_dir not in scanned_dirs:
+                scanned_dirs.add(norm_c_dir)
+                for ext in AUDIO_EXTENSIONS:
+                    found_files.extend(glob.glob(os.path.join(norm_c_dir, f"*{ext}")))
+                    found_files.extend(glob.glob(os.path.join(norm_c_dir, f"**/*{ext}"), recursive=True))
+
     unique_files = sorted(list({os.path.abspath(f) for f in found_files}))
     return unique_files
 
