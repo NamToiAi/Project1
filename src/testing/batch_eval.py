@@ -17,7 +17,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
     except Exception:
         pass
 
-from model import SiameseNetwork
+from src.model import SiameseNetwork
 
 # Cấu hình tham số hệ thống
 SAMPLE_RATE = 22050

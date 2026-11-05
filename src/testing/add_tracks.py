@@ -5,7 +5,12 @@ import torch
 import faiss
 import librosa
 import numpy as np
-from model import SiameseNetwork
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from src.model import SiameseNetwork
 
 # Điều chỉnh bước trượt dày hơn để tăng mật độ vector đại diện
 SAMPLE_RATE = 22050
