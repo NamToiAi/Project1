@@ -9,7 +9,10 @@ import faiss
 import librosa
 import numpy as np
 import pandas as pd
-
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+    
 # Thiết lập encoding an toàn cho console Windows
 if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
     try:
