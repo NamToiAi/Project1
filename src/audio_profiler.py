@@ -10,6 +10,7 @@ import torch
 import torch.nn as nn
 import librosa
 import numpy as np
+import scipy.stats as stats
 from typing import Dict, Any, List, Tuple
 
 # =====================================================================
@@ -93,22 +94,55 @@ class AcademicMusicProfiler(nn.Module):
 
 MultiTaskMusicTagger = AcademicMusicProfiler
 
-# =====================================================================
-# 3. TRÍCH XUẤT ĐẶC TRƯNG DSP VẬT LÝ (BPM, KHÓA GIỌNG, NĂNG LƯỢNG)
-# =====================================================================
 def extract_dsp_features(y: np.ndarray, sr: int = 22050) -> Dict[str, Any]:
-    onset_env = librosa.onset.onset_strength(y=y, sr=sr)
+    """
+    Trích xuất DSP vật lý chuyên sâu:
+    - Tempo: Dùng HPSS (tách Percussive) + Median Filter.
+    - Key: Dùng HPSS (tách Harmonic) + CENS + Krumhansl-Schmuckler.
+    """
+    # ---------------------------------------------------------
+    # 1. TÁCH NGUỒN ÂM (HPSS - Harmonic-Percussive Source Separation)
+    # ---------------------------------------------------------
+    y_harmonic, y_percussive = librosa.effects.hpss(y)
+    
+    # ---------------------------------------------------------
+    # 2. TÍNH TEMPO (BPM) TRÊN DẢI PERCUSSIVE (BỘ GÕ)
+    # ---------------------------------------------------------
+    onset_env = librosa.onset.onset_strength(y=y_percussive, sr=sr)
     try:
-        tempo = librosa.feature.tempo(onset_envelope=onset_env, sr=sr)
+        tempo = librosa.feature.tempo(onset_envelope=onset_env, sr=sr, aggregate=None)
     except AttributeError:
-        tempo = librosa.beat.tempo(onset_envelope=onset_env, sr=sr)
-    bpm_val = float(tempo[0]) if len(tempo) > 0 else 120.0
+        tempo = librosa.beat.tempo(onset_envelope=onset_env, sr=sr, aggregate=None)
+    
+    bpm_val = float(np.median(tempo)) if len(tempo) > 0 else 120.0
 
-    chroma = librosa.feature.chroma_stft(y=y, sr=sr)
-    chroma_vals = np.mean(chroma, axis=1)
+    # ---------------------------------------------------------
+    # 3. TÍNH CHỦ ÂM (KEY) TRÊN DẢI HARMONIC VỚI CHROMA CENS
+    # ---------------------------------------------------------
+    # Dùng CENS (Chroma Energy Normalized Statistics) cực kỳ kháng nhiễu và âm sắc
+    chroma = librosa.feature.chroma_cens(y=y_harmonic, sr=sr)
+    chroma_vals = np.mean(chroma, axis=1) 
+    
+    # Hồ sơ Krumhansl-Schmuckler
+    maj_profile = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
+    min_profile = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
+    
+    maj_corrs = [stats.pearsonr(chroma_vals, np.roll(maj_profile, i))[0] for i in range(12)]
+    min_corrs = [stats.pearsonr(chroma_vals, np.roll(min_profile, i))[0] for i in range(12)]
+        
+    best_maj_idx = int(np.argmax(maj_corrs))
+    best_min_idx = int(np.argmax(min_corrs))
+    
     notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-    primary_note = notes[int(np.argmax(chroma_vals))]
+    
+    if maj_corrs[best_maj_idx] > min_corrs[best_min_idx]:
+        primary_key = f"{notes[best_maj_idx]} Major"
+    else:
+        primary_key = f"{notes[best_min_idx]} Minor"
 
+    # ---------------------------------------------------------
+    # 4. TÍNH MỨC NĂNG LƯỢNG TRÊN TOÀN BỘ BẢN NHẠC
+    # ---------------------------------------------------------
     rms = librosa.feature.rms(y=y)
     avg_rms = float(np.mean(rms))
     if avg_rms < 0.04:
@@ -120,7 +154,7 @@ def extract_dsp_features(y: np.ndarray, sr: int = 22050) -> Dict[str, Any]:
 
     return {
         "bpm": round(bpm_val, 1),
-        "key": f"{primary_note} (Ước lượng)",
+        "key": primary_key,
         "energy": energy_tag,
         "rms_val": round(avg_rms, 4)
     }
