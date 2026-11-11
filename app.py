@@ -38,24 +38,31 @@ from src.audio_profiler import profile_audio_track, MultiTaskMusicTagger
 def load_system():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model_path = './checkpoints/siamese_best_epoch.pth'
-    tagger_path = './checkpoints/music_tagger_best.pth'
+    tagger_path = './checkpoints/music_tagger_extended_best.pth'
     index_path = './database/music_database.index'
     mapping_path = './database/mapping.json'
 
-    # Siamese Backbone
+    # 1. Siamese Backbone
     siamese_model = SiameseNetwork(embedding_dim=128).to(device)
     if os.path.exists(model_path):
         siamese_model.load_state_dict(torch.load(model_path, map_location=device))
     siamese_model.eval()
 
-    # Music Tagger Head (nếu đã có checkpoint)
-    tagger_model = None
-    if os.path.exists(tagger_path):
-        tagger_model = MultiTaskMusicTagger(embedding_dim=128).to(device)
-        tagger_model.load_state_dict(torch.load(tagger_path, map_location=device))
-        tagger_model.eval()
+    # 2. Khởi tạo chính xác kiến trúc 102 lớp
+    tagger_model = MultiTaskMusicTagger(
+        emb_dim=128, n_genres=30, n_insts=32, n_moods=28, n_techs=12
+    ).to(device)
 
-    # FAISS Index & Mapping
+    if os.path.exists(tagger_path):
+        state = torch.load(tagger_path, map_location=device)
+        tagger_model.load_state_dict(state)
+        print(f"[*] Đã nạp thành công: {tagger_path}")
+    else:
+        print(f"[!] Không tìm thấy tệp {tagger_path}")
+
+    tagger_model.eval()
+
+    # 3. FAISS Index
     index = faiss.read_index(index_path)
     with open(mapping_path, 'r', encoding='utf-8') as f:
         mapping = json.load(f)
@@ -71,16 +78,26 @@ def clean_track_name(filename: str) -> str:
     return track_id.replace('_', ' ').strip()
 
 def audio_slice_to_mel(y_slice: np.ndarray) -> np.ndarray:
+    if len(y_slice) < TARGET_SAMPLES:
+        y_slice = np.pad(y_slice, (0, TARGET_SAMPLES - len(y_slice)), mode='constant')
+    else:
+        y_slice = y_slice[:TARGET_SAMPLES]
+
     mel_spec = librosa.feature.melspectrogram(
-        y=y_slice, sr=SAMPLE_RATE, n_fft=N_FFT, hop_length=HOP_LENGTH, n_mels=N_MELS
+        y=y_slice, 
+        sr=SAMPLE_RATE, 
+        n_fft=N_FFT, 
+        hop_length=HOP_LENGTH, 
+        n_mels=N_MELS
     )
     mel_db = librosa.power_to_db(mel_spec, ref=np.max, top_db=TOP_DB)
     mel_normalized = np.clip((mel_db + TOP_DB) / TOP_DB, 0.0, 1.0).astype(np.float32)
-    return np.expand_dims(mel_normalized, axis=0)
+    # Trả về mảng 2D (128, time_steps)
+    return mel_normalized
 
 # Giao diện Web chính
 st.title("🎵 HỆ THỐNG NHẬN DIỆN & PHÂN TÍCH ĐẶC TRƯNG ÂM NHẠC (PROJECT 1)")
-st.markdown("**Kiến trúc cốt lõi:** Siamese 2D-CNN (128-d Embedding) + FAISS IndexFlatL2 + Dense Window Voting (Hop 1.0s) + Multi-Task Music Profiling")
+st.markdown("**Kiến trúc cốt lõi:** Siamese 2D-CNN (128-d Embedding) + FAISS IndexFlatL2 + Dense Window Voting (Hop 1.0s) + Multi-Task Music Profiling (102 Tags)")
 st.divider()
 
 col_left, col_right = st.columns([1, 1])
@@ -90,10 +107,11 @@ with col_left:
     uploaded_file = st.file_uploader("Chọn file âm thanh (.wav hoặc .mp3):", type=["wav", "mp3"])
 
     with st.expander("⚙️ Cấu hình ngưỡng nhạy nhận diện (Threshold Tuning)", expanded=False):
-        inst_thresh = st.slider("Ngưỡng phát hiện Nhạc cụ (%)", min_value=5, max_value=60, value=25, step=5) / 100.0
-        genre_thresh = st.slider("Ngưỡng nhận diện Thể loại (%)", min_value=5, max_value=60, value=25, step=5) / 100.0
+        genre_thresh = st.slider("Ngưỡng nhận diện Thể loại (%)", min_value=5, max_value=60, value=20, step=5) / 100.0
+        inst_thresh = st.slider("Ngưỡng phát hiện Nhạc cụ (%)", min_value=5, max_value=60, value=20, step=5) / 100.0
         mood_thresh = st.slider("Ngưỡng nhận diện Sắc thái (%)", min_value=3, max_value=40, value=10, step=1) / 100.0
-        st.caption("Cơ chế Max-Activation Pooling sẽ giữ lại nhạc cụ nổi trội ngay tại thời điểm cao trào của bài hát.")
+        tech_thresh = st.slider("Ngưỡng nhận diện Kỹ thuật phối khí (%)", min_value=5, max_value=50, value=15, step=5) / 100.0
+        st.caption("Cơ chế Max-Activation Pooling sẽ giữ lại đặc trưng âm sắc nổi trội ngay tại thời điểm cao trào của bản nhạc.")
 
     if uploaded_file is not None:
         st.audio(uploaded_file, format=uploaded_file.type)
@@ -125,11 +143,16 @@ with col_right:
                         break
                     y_slice = y[start:end]
                     mel = audio_slice_to_mel(y_slice)
-                    tensor_in = torch.from_numpy(mel).float().unsqueeze(0).to(device)
-                    emb = siamese_model.forward_once(tensor_in).cpu().numpy().astype('float32')
-                    collected_embeddings.append(emb[0])
                     
-                    distances, indices = index.search(emb, K_SEARCH)
+                    # Đưa về đúng tensor 4D: (1, 1, 128, time_steps)
+                    tensor_in = torch.from_numpy(mel).unsqueeze(0).unsqueeze(0).float().to(device)
+                    emb = siamese_model.forward_once(tensor_in).cpu().numpy()[0]
+                    
+                    collected_embeddings.append(emb)
+                    
+                    # FAISS search nhận vector 2D (1, 128)
+                    emb_search = np.expand_dims(emb, axis=0).astype('float32')
+                    distances, indices = index.search(emb_search, K_SEARCH)
 
                     for rank in range(K_SEARCH):
                         dist = float(distances[0][rank])
@@ -148,7 +171,7 @@ with col_right:
             ranked.sort(key=lambda x: (-x[1], x[2]))
             elapsed = time.time() - start_time
 
-            # Phân tích hồ sơ âm nhạc: Truyền toàn bộ danh sách vector các lát cắt để Max-Pool
+            # Phân tích hồ sơ âm nhạc với đầy đủ 4 ngưỡng điều khiển
             music_profile = profile_audio_track(
                 y, 
                 collected_embeddings, 
@@ -156,7 +179,8 @@ with col_right:
                 device,
                 inst_threshold=inst_thresh,
                 genre_threshold=genre_thresh,
-                mood_threshold=mood_thresh
+                mood_threshold=mood_thresh,
+                tech_threshold=tech_thresh
             )
 
             # Dọn dẹp file tạm an toàn
@@ -166,7 +190,6 @@ with col_right:
         if ranked:
             top1_song, top1_votes, top1_min_d, top1_avg_d = ranked[0]
             
-            # Ngưỡng nhận diện hợp lệ
             is_recognized = (top1_votes >= max(2, int(num_slices * 0.15))) and (top1_min_d <= 0.85)
 
             if is_recognized:
@@ -179,7 +202,7 @@ with col_right:
                 """)
             else:
                 st.warning("⚠️ **Bài hát chưa có trong cơ sở dữ liệu (Out-of-Distribution - OOD)!**")
-                st.info("Hệ thống không tìm thấy bản ghi gốc tương ứng trong kho nhạc, nhưng đã tự động trích xuất đầy đủ hồ sơ âm học bên dưới để gợi ý tìm kiếm theo gu.")
+                st.info("Hệ thống không tìm thấy bản ghi gốc tương ứng trong kho nhạc, nhưng đã tự động trích xuất đầy đủ hồ sơ âm học bên dưới để phục vụ gợi ý theo gu âm nhạc.")
 
             with st.expander("🔍 Xem chi tiết bảng xếp hạng Top-10 ứng viên FAISS", expanded=is_recognized):
                 df_display = []
@@ -198,7 +221,7 @@ with col_right:
             st.subheader("🎼 3. Hồ sơ đặc trưng âm nhạc (Music Profiling & Semantic Tagging)")
             
             m1, m2, m3 = st.columns(3)
-            m1.metric("Nhịp độ (Tempo / BPM)", f"{music_profile['bpm']} BPM")
+            m1.metric("Nhịp độ (Tempo / BPM)", str(music_profile['bpm']))
             m2.metric("Chủ âm (Estimated Key)", music_profile['key'])
             m3.metric("Mức độ năng lượng (Energy)", music_profile['energy'].split(' ')[0])
 
@@ -212,6 +235,9 @@ with col_right:
 
             mood_tags = " ".join([f"`{m[0]}` ({m[1]}%)" for m in music_profile['moods']])
             st.markdown(f"* **Sắc thái cảm xúc phát hiện:** {mood_tags}")
+
+            tech_tags = " ".join([f"`{t[0]}` ({t[1]}%)" for t in music_profile.get('techniques', [])])
+            st.markdown(f"* **Kỹ thuật phối khí & Đặc tính âm thanh:** {tech_tags}")
 
         else:
             st.error("Không thể xử lý tín hiệu âm thanh hoặc không tìm thấy vector phù hợp.")

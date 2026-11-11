@@ -35,8 +35,12 @@ def main():
     siamese.load_state_dict(torch.load('./checkpoints/siamese_best_epoch.pth', map_location=device))
     siamese.eval()
 
+    tagger_path = './checkpoints/music_tagger_extended_best.pth'
+    if not os.path.exists(tagger_path):
+        tagger_path = './checkpoints/music_tagger_best.pth'
+    
     tagger = MultiTaskMusicTagger(emb_dim=128).to(device)
-    tagger.load_state_dict(torch.load('./checkpoints/music_tagger_best.pth', map_location=device))
+    tagger.load_state_dict(torch.load(tagger_path, map_location=device))
     tagger.eval()
 
     # 2. Thư mục chứa nhạc test (bạn có thể trỏ vào thư mục 32 bài test tuần trước)
@@ -83,7 +87,9 @@ def main():
             # Trích xuất chuỗi text gọn gàng
             genre_str = ", ".join([f"{g[0]}({g[1]}%)" for g in profile['genres']])
             inst_str = ", ".join([f"{i[0]}({i[1]}%)" for i in profile['instruments']])
-            mood_str = ", ".join([f"{m[0]}({m[1]}%)" for m in profile['moods']])
+            mood_str = ", ".join([f"{m[0]}({m[1]}%)" for m in profile
+            ['moods']])
+            tech_str = ", ".join([f"{t[0]}({t[1]}%)" for t in profile['techs']])       
 
             results.append({
                 "File Name": fname,
@@ -91,7 +97,8 @@ def main():
                 "Key": profile['key'],
                 "Genres": genre_str,
                 "Instruments": inst_str,
-                "Moods": mood_str
+                "Moods": mood_str,
+                "Techniques": tech_str       
             })
             print(f"[{idx}/{len(files)}] Đã phân tích xong: {fname}")
             
