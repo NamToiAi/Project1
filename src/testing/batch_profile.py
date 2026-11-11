@@ -89,7 +89,7 @@ def main():
             inst_str = ", ".join([f"{i[0]}({i[1]}%)" for i in profile['instruments']])
             mood_str = ", ".join([f"{m[0]}({m[1]}%)" for m in profile
             ['moods']])
-            tech_str = ", ".join([f"{t[0]}({t[1]}%)" for t in profile['techs']])       
+            tech_str = ", ".join([f"{t[0]}({t[1]}%)" for t in profile['techniques']])       
 
             results.append({
                 "File Name": fname,

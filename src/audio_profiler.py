@@ -1,13 +1,14 @@
 """
 src/audio_profiler.py
-Hệ thống phân tích hồ sơ âm nhạc đa chiều:
-- DSP thích ứng nhịp tự do (Rubato / Solo)
-- Kiến trúc đa nhiệm 102 nhãn (AcademicMusicProfilerExtended)
-- Cơ chế Z-Score Relative Lift chuẩn hóa toàn diện trên phân phối thực nghiệm
+Hệ thống phân tích hồ sơ âm nhạc đa chiều (Audio Profiling & Multi-Task Semantic Tagging):
+1. Xử lý tín hiệu số (DSP): Phân tách HPSS phát hiện nhịp tự do (Free Tempo / Rubato),
+   nhận diện chủ âm bằng Chroma CENS + Krumhansl-Schmuckler, ước lượng năng lượng âm học.
+2. Phân loại ngữ nghĩa đa nhiệm 102 nhãn (AcademicMusicProfilerExtended).
+3. Cơ chế kích hoạt ngưỡng quyết định độc lập theo lớp (Per-class Independent Thresholding)
+   để cân bằng thiên kiến tiên nghiệm (Long-tail Prior Bias), bảo toàn hiển thị cho demo.
 """
 
-import os
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import librosa
 import numpy as np
 import scipy.stats as stats
@@ -46,64 +47,46 @@ TECHNIQUE_LABELS = [
     'Lo-fi', 'Reverb-heavy', 'Solo-prominent', 'Sub-bass Heavy', 'Chamber Intimate', 'Minimalist'
 ]
 
-# =====================================================================
-# 2. BẢNG MỨC NỀN THỰC NGHIỆM (EMPIRICAL BASELINES) CHO CÁC NHÓM
-# Khắc phục triệt để lỗi thiếu nhãn dẫn đến bùng nổ điểm ảo
-# =====================================================================
-INST_BASELINES = {
-    # Nhạc cụ phổ biến cao trong tập Jamendo
-    'Piano': 0.25, 'Guitar': 0.18, 'Synthesizer': 0.18, 
-    'Electric Guitar': 0.16, 'Acoustic Guitar': 0.14, 'Keyboard': 0.14,
-    'Drums': 0.14, 'Bass': 0.14, 'Bass Guitar': 0.12, 'Percussion': 0.10,
-    # Nhạc cụ bộ dây và cổ điển (ít xuất hiện trong intro)
-    'Violin': 0.045, 'Cello': 0.045, 'Viola': 0.045, 'Double Bass': 0.045, 
-    'Strings': 0.050, 'Harp': 0.040, 'Organ': 0.045, 'Grand Piano': 0.050,
-    'Electric Piano': 0.050, 'Accordion': 0.035, 'Ukulele': 0.035,
-    # Bộ hơi & Giọng hát
-    'Flute': 0.040, 'Saxophone': 0.040, 'Trumpet': 0.040, 'Brass': 0.045, 
-    'Clarinet': 0.040, 'Trombone': 0.040, 'Vocals': 0.060, 'Choir': 0.040,
-    'Bell': 0.035, 'Cymbal': 0.035, 'Drum Machine': 0.050
+# Bảng ngưỡng kích hoạt thực tế cho từng nhạc cụ:
+# - Các lớp thiểu số trong tập Jamendo được gán ngưỡng nhạy để bắt đúng tín hiệu bộc lộ.
+# - Các lớp có tần suất xuất hiện áp đảo (Piano, Guitar, Synthesizer) được đặt ngưỡng cao
+#   để ngăn chặn việc kích hoạt giả do mức bias nền cao.
+INSTRUMENT_THRESHOLDS: Dict[str, float] = {
+    # Nhóm bộ dây & nhạc cụ cổ điển (Nhãn hiếm, độ nhạy cao)
+    'Violin': 0.10, 'Cello': 0.09, 'Viola': 0.09, 'Double Bass': 0.09,
+    'Strings': 0.08, 'Harp': 0.08, 'Flute': 0.08, 'Clarinet': 0.08,
+    'Trumpet': 0.08, 'Brass': 0.09, 'Trombone': 0.08, 'Choir': 0.08,
+
+    # Nhóm phổ biến cao (Thiên kiến tiên nghiệm lớn, yêu cầu ngưỡng cao để kích hoạt)
+    'Piano': 0.35, 'Grand Piano': 0.15, 'Electric Piano': 0.15,
+    'Guitar': 0.28, 'Acoustic Guitar': 0.18, 'Electric Guitar': 0.18,
+    'Synthesizer': 0.28, 'Keyboard': 0.20, 'Drums': 0.25, 'Bass': 0.22,
+    'Bass Guitar': 0.18, 'Percussion': 0.15, 'Drum Machine': 0.15
 }
 
-GENRE_BASELINES = {
-    'Pop': 0.22, 'Rock': 0.18, 'Electronic': 0.20, 'Soundtrack': 0.18, 
-    'Ambient': 0.16, 'Chillout': 0.14, 'Dance': 0.14, 'Hiphop': 0.12,
-    'Classical': 0.08, 'Orchestral': 0.08, 'Chamber': 0.06, 'Newage': 0.07,
-    'Folk': 0.08, 'World': 0.06, 'Indie': 0.08, 'Metal': 0.06
-}
-
-TECH_BASELINES = {
-    'Electronic': 0.30, 'Beat-driven': 0.22, 'Ambient': 0.20, 'Acoustic': 0.18,
-    'Orchestral': 0.08, 'Solo-prominent': 0.08, 'Chamber Intimate': 0.06,
-    'Reverb-heavy': 0.12, 'Lo-fi': 0.08, 'Distortion': 0.08, 'Minimalist': 0.08
-}
-
-MOOD_BASELINES = {
-    'Happy': 0.15, 'Relaxing': 0.12, 'Calm': 0.12, 'Energetic': 0.14,
-    'Dramatic': 0.08, 'Epic': 0.07, 'Dark': 0.08, 'Sad': 0.08, 
-    'Melancholic': 0.08, 'Emotional': 0.08, 'Romantic': 0.08, 'Action': 0.07, 'Corporate': 0.10
-}
 
 # =====================================================================
-# 3. KIẾN TRÚC MẠNG ĐA NHIỆM 102 ĐẦU RA
+# 2. KIẾN TRÚC MẠNG ĐA NHIỆM 102 ĐẦU RA
 # =====================================================================
 class AcademicMusicProfilerExtended(nn.Module):
+    """Kiến trúc MLP 4 nhánh (Genre, Instrument, Mood, Technique) tiếp nhận vector 128-d."""
+
     def __init__(
-        self, 
-        emb_dim: int = 128, 
-        n_genres: int = 30, 
-        n_insts: int = 32, 
-        n_moods: int = 28, 
-        n_techs: int = 12, 
-        dropout_rate: float = 0.35
+        self,
+        emb_dim: int = 128,
+        n_genres: int = 30,
+        n_insts: int = 32,
+        n_moods: int = 28,
+        n_techs: int = 12,
+        dropout_rate: float = 0.35,
     ):
-        super(AcademicMusicProfilerExtended, self).__init__()
+        super().__init__()
 
         self.shared_trunk = nn.Sequential(
             nn.Linear(emb_dim, 256, bias=False),
             nn.BatchNorm1d(256),
             nn.ReLU(inplace=True),
-            nn.Dropout(p=dropout_rate)
+            nn.Dropout(p=dropout_rate),
         )
 
         self.genre_tower = nn.Sequential(
@@ -111,7 +94,7 @@ class AcademicMusicProfilerExtended(nn.Module):
             nn.BatchNorm1d(128),
             nn.ReLU(inplace=True),
             nn.Dropout(p=dropout_rate),
-            nn.Linear(128, n_genres)
+            nn.Linear(128, n_genres),
         )
 
         self.inst_tower = nn.Sequential(
@@ -119,7 +102,7 @@ class AcademicMusicProfilerExtended(nn.Module):
             nn.BatchNorm1d(128),
             nn.ReLU(inplace=True),
             nn.Dropout(p=dropout_rate),
-            nn.Linear(128, n_insts)
+            nn.Linear(128, n_insts),
         )
 
         self.mood_tower = nn.Sequential(
@@ -127,7 +110,7 @@ class AcademicMusicProfilerExtended(nn.Module):
             nn.BatchNorm1d(128),
             nn.ReLU(inplace=True),
             nn.Dropout(p=dropout_rate),
-            nn.Linear(128, n_moods)
+            nn.Linear(128, n_moods),
         )
 
         self.technique_tower = nn.Sequential(
@@ -135,27 +118,37 @@ class AcademicMusicProfilerExtended(nn.Module):
             nn.BatchNorm1d(128),
             nn.ReLU(inplace=True),
             nn.Dropout(p=dropout_rate),
-            nn.Linear(128, n_techs)
+            nn.Linear(128, n_techs),
         )
 
-    def forward(self, x: torch.Tensor):
+    def forward(
+        self, x: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         feat = self.shared_trunk(x)
         return (
-            self.genre_tower(feat), 
-            self.inst_tower(feat), 
-            self.mood_tower(feat), 
-            self.technique_tower(feat)
+            self.genre_tower(feat),
+            self.inst_tower(feat),
+            self.mood_tower(feat),
+            self.technique_tower(feat),
         )
+
 
 MultiTaskMusicTagger = AcademicMusicProfilerExtended
 AcademicMusicProfiler = AcademicMusicProfilerExtended
 
+
 # =====================================================================
-# 4. DSP THÍCH ỨNG
+# 3. XỬ LÝ TÍN HIỆU SỐ (DSP) THÍCH ỨNG NHỊP TỰ DO & CHỦ ÂM
 # =====================================================================
 def extract_dsp_features(y: np.ndarray, sr: int = 22050) -> Dict[str, Any]:
+    """
+    Trích xuất đặc trưng âm học DSP:
+    - Phân tách Harmonic/Percussive (HPSS) để phát hiện Free Tempo / Rubato hoặc tính BPM.
+    - Ước lượng chủ âm (Key) qua Chroma CENS kết hợp hồ sơ Krumhansl-Schmuckler.
+    - Đánh giá mức độ năng lượng qua RMS và Spectral Centroid.
+    """
     y_harm, y_perc = librosa.effects.hpss(y)
-    
+
     rms_harm = float(np.mean(librosa.feature.rms(y=y_harm)))
     rms_perc = float(np.mean(librosa.feature.rms(y=y_perc)))
     perc_ratio = rms_perc / (rms_harm + 1e-6)
@@ -177,18 +170,20 @@ def extract_dsp_features(y: np.ndarray, sr: int = 22050) -> Dict[str, Any]:
     maj_profile = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
     min_profile = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
 
-    maj_corrs = [stats.pearsonr(chroma_vals, np.roll(maj_profile, i))[0] for i in range(12)]
-    min_corrs = [stats.pearsonr(chroma_vals, np.roll(min_profile, i))[0] for i in range(12)]
-
-    best_maj_idx = int(np.argmax(maj_corrs))
-    best_min_idx = int(np.argmax(min_corrs))
-
-    notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-
-    if maj_corrs[best_maj_idx] > min_corrs[best_min_idx]:
-        primary_key = f"{notes[best_maj_idx]} Major"
+    if np.std(chroma_vals) < 1e-8:
+        primary_key = "C Major"
     else:
-        primary_key = f"{notes[best_min_idx]} Minor"
+        maj_corrs = [stats.pearsonr(chroma_vals, np.roll(maj_profile, i))[0] for i in range(12)]
+        min_corrs = [stats.pearsonr(chroma_vals, np.roll(min_profile, i))[0] for i in range(12)]
+
+        best_maj_idx = int(np.argmax(maj_corrs))
+        best_min_idx = int(np.argmax(min_corrs))
+        notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+
+        if maj_corrs[best_maj_idx] > min_corrs[best_min_idx]:
+            primary_key = f"{notes[best_maj_idx]} Major"
+        else:
+            primary_key = f"{notes[best_min_idx]} Minor"
 
     rms_total = float(np.mean(librosa.feature.rms(y=y)))
     spectral_centroid = float(np.mean(librosa.feature.spectral_centroid(y=y, sr=sr)))
@@ -206,69 +201,85 @@ def extract_dsp_features(y: np.ndarray, sr: int = 22050) -> Dict[str, Any]:
         "bpm": bpm_display,
         "key": primary_key,
         "energy": energy_tag,
-        "rms_val": round(rms_total, 4)
+        "rms_val": round(rms_total, 4),
     }
 
+
 # =====================================================================
-# 5. CƠ CHẾ Z-SCORE RELATIVE LIFT TOÀN DIỆN
+# 4. LỌC NGƯỠNG KÍCH HOẠT ĐỘC LẬP (PER-CLASS THRESHOLDING)
 # =====================================================================
-def rank_by_relative_lift(
-    probs_matrix: np.ndarray, 
-    labels: List[str], 
-    baselines_dict: Dict[str, float],
-    top_k: int = 4,
-    min_abs_prob: float = 0.05
+def detect_active_tags(
+    probs: np.ndarray,
+    labels: List[str],
+    threshold_dict: Optional[Dict[str, float]] = None,
+    default_thresh: float = 0.12,
+    top_k: int = 5,
+    min_keep: int = 2,
 ) -> List[Tuple[str, float]]:
     """
-    Tính điểm chuẩn hóa liên tục dựa trên tỷ lệ vượt mức nền:
-    Score = P_peak / P_base
-    Ưu tiên nhạc cụ có tỷ lệ bùng nổ so với phân phối tĩnh cao nhất.
+    Cơ chế quyết định độc lập theo từng lớp (Per-class Independent Thresholding):
+    - Nhãn được kích hoạt nếu P >= Threshold tương ứng.
+    - Thứ tự ưu tiên sắp xếp theo mức độ vượt ngưỡng tương đối: Score = P / Threshold.
+    - Giữ tối thiểu `min_keep` nhãn để bảo đảm giao diện không bao giờ bị rỗng.
     """
-    # Lấy giá trị cực đại của từng lớp qua các lát cắt
-    max_probs = np.max(probs_matrix, axis=0)
+    threshold_dict = threshold_dict or {}
+    active: List[Tuple[str, float, float]] = []
 
-    scored = []
     for idx, name in enumerate(labels):
-        p_peak = float(max_probs[idx])
-        p_base = float(baselines_dict.get(name, 0.06))
+        p = float(probs[idx])
+        th = threshold_dict.get(name, default_thresh)
 
-        # Tỷ số bùng nổ so với mức nền
-        ratio = p_peak / (p_base + 1e-4)
+        if p >= th:
+            rel_score = p / (th + 1e-6)
+            active.append((name, round(p * 100.0, 1), rel_score))
 
-        # Chỉ cần đạt xác suất tối thiểu 5% là được đưa vào tính điểm
-        if p_peak >= min_abs_prob:
-            # Điểm xếp hạng kết hợp giữa tỷ số tăng trưởng và độ lớn xác suất
-            score = ratio * np.sqrt(p_peak)
-            scored.append((name, round(p_peak * 100, 1), score))
+    # Sắp xếp theo tỷ số vượt ngưỡng tin cậy giảm dần
+    active.sort(key=lambda x: x[2], reverse=True)
 
-    # Sắp xếp theo điểm số từ cao xuống thấp
-    scored.sort(key=lambda x: x[2], reverse=True)
+    # Nếu không có đủ nhãn vượt ngưỡng, fallback an toàn lấy các nhãn có xác suất cao nhất
+    if len(active) < min_keep:
+        sorted_indices = np.argsort(probs)[::-1]
+        fallback = [
+            (labels[i], round(float(probs[i]) * 100.0, 1))
+            for i in sorted_indices[:min_keep]
+        ]
+        return fallback
 
-    if not scored:
-        sorted_indices = np.argsort(max_probs)[::-1]
-        return [(labels[i], round(float(max_probs[i]) * 100, 1)) for i in sorted_indices[:top_k]]
+    return [(item[0], item[1]) for item in active[:top_k]]
 
-    return [(item[0], item[1]) for item in scored[:top_k]]
 
 # =====================================================================
-# 6. SUY LUẬN TỔNG HỢP HỒ SƠ ÂM NHẠC
+# 5. SUY LUẬN TỔNG HỢP HỒ SƠ ÂM NHẠC
 # =====================================================================
 def profile_audio_track(
-    y: np.ndarray, 
-    collected_embeddings: List[np.ndarray], 
-    tagger_model: nn.Module = None, 
+    y: np.ndarray,
+    collected_embeddings: List[np.ndarray],
+    tagger_model: Optional[nn.Module] = None,
     device: str = "cpu",
-    inst_threshold: float = 0.07,
-    genre_threshold: float = 0.08,
-    mood_threshold: float = 0.07,
-    tech_threshold: float = 0.08
+    inst_threshold: float = 0.12,
+    genre_threshold: float = 0.15,
+    mood_threshold: float = 0.08,
+    tech_threshold: float = 0.18,
 ) -> Dict[str, Any]:
+    """
+    Tổng hợp toàn bộ hồ sơ âm nhạc:
+    - DSP vật lý (BPM/Rubato, Key, Energy).
+    - Phân loại đa nhiệm 102 nhãn từ chuỗi vector nhúng 128 chiều.
+    """
     profile = extract_dsp_features(y)
 
-    if tagger_model is not None and collected_embeddings and len(collected_embeddings) > 0:
+    if tagger_model is not None and collected_embeddings:
         tagger_model.eval()
         with torch.no_grad():
-            emb_matrix = np.array(collected_embeddings, dtype=np.float32)
+            emb_matrix = np.asarray(collected_embeddings, dtype=np.float32)
+            if emb_matrix.ndim == 1:
+                emb_matrix = np.expand_dims(emb_matrix, axis=0)
+
+            # Đảm bảo chuẩn hóa L2 trên từng vector nhúng
+            norms = np.linalg.norm(emb_matrix, axis=1, keepdims=True)
+            norms = np.where(norms > 1e-8, norms, 1.0)
+            emb_matrix = emb_matrix / norms
+
             tensor_batch = torch.from_numpy(emb_matrix).to(device)
             out_g, out_i, out_m, out_t = tagger_model(tensor_batch)
 
@@ -277,22 +288,28 @@ def profile_audio_track(
             prob_m = torch.sigmoid(out_m).cpu().numpy()
             prob_t = torch.sigmoid(out_t).cpu().numpy()
 
-            profile['genres'] = rank_by_relative_lift(
-                prob_g, GENRE_LABELS, GENRE_BASELINES, top_k=4, min_abs_prob=genre_threshold
+            # Lấy xác suất đỉnh cực đại trên các lát cắt thời gian
+            prob_g_max = np.max(prob_g, axis=0)
+            prob_i_max = np.max(prob_i, axis=0)
+            prob_m_max = np.max(prob_m, axis=0)
+            prob_t_max = np.max(prob_t, axis=0)
+
+            # Áp dụng ngưỡng kích hoạt độc lập
+            profile['genres'] = detect_active_tags(
+                prob_g_max, GENRE_LABELS, default_thresh=genre_threshold, top_k=4, min_keep=2
             )
-            profile['instruments'] = rank_by_relative_lift(
-                prob_i, INSTRUMENT_LABELS, INST_BASELINES, top_k=5, min_abs_prob=inst_threshold
+            profile['instruments'] = detect_active_tags(
+                prob_i_max, INSTRUMENT_LABELS, threshold_dict=INSTRUMENT_THRESHOLDS,
+                default_thresh=inst_threshold, top_k=5, min_keep=2
             )
-            profile['moods'] = rank_by_relative_lift(
-                prob_m, MOOD_LABELS, MOOD_BASELINES, top_k=3, min_abs_prob=mood_threshold
+            profile['moods'] = detect_active_tags(
+                prob_m_max, MOOD_LABELS, default_thresh=mood_threshold, top_k=3, min_keep=2
             )
-            profile['techniques'] = rank_by_relative_lift(
-                prob_t, TECHNIQUE_LABELS, TECH_BASELINES, top_k=3, min_abs_prob=tech_threshold
+            profile['techniques'] = detect_active_tags(
+                prob_t_max, TECHNIQUE_LABELS, default_thresh=tech_threshold, top_k=3, min_keep=2
             )
     else:
-        profile['genres'] = [("Không khả dụng", 0.0)]
-        profile['instruments'] = [("Không khả dụng", 0.0)]
-        profile['moods'] = [("Không khả dụng", 0.0)]
-        profile['techniques'] = [("Không khả dụng", 0.0)]
+        for key in ("genres", "instruments", "moods", "techniques"):
+            profile[key] = [("Không khả dụng", 0.0)]
 
     return profile
