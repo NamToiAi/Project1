@@ -1,5 +1,3 @@
-# Robust Audio Fingerprinting & Multi-Task Semantic Profiling System
-
 Hệ thống nhận diện âm nhạc kháng nhiễu và phân tích đặc trưng âm nhạc đa chiều kết hợp giữa Học biểu diễn hình học (**Metric Learning - Siamese 2D-CNN**), chỉ mục tìm kiếm vector láng giềng gần nhất **FAISS (IndexFlatL2)**, thuật toán phân giải tín hiệu số **DSP thích ứng (HPSS, Chroma CENS)** và bộ phân loại ngữ nghĩa đa nhiệm 102 nhãn (**Multi-Task Profiler**).
 
 ---
@@ -34,7 +32,6 @@ E:\Project1\
 │   └── music_database.index                # Cơ sở dữ liệu vector FAISS (IndexFlatL2, d=128)
 ├── docs/
 │   ├── math.md                             # Cơ sở toán học STFT, Triplet Loss & Phân tích GAP
-│   ├── Báo cáo tuần 1 -> 7.docx            # Chuỗi báo cáo tiến độ thực hiện
 │   └── tagger_loss_curves.png              # Biểu đồ hội tụ 40 Epochs trên MTG-Jamendo
 ├── result/
 │   ├── benchmark_results.csv               # Bảng nghiệm thu chi tiết hệ thống truy xuất
