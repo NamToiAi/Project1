@@ -13,7 +13,3 @@ test_queries/
 *.wav
 *.mp3
 *.npy
-
-# File checkpoints / database nếu vượt quá 100MB
-checkpoints/*.pth
-# database/music_database.index (nếu > 100MB thì bỏ comment dòng này)
