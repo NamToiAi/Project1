@@ -1,15 +1,3 @@
-"""
-Module: generate_test_audio_extreme.py
-Mục đích: Tạo tập dữ liệu kiểm thử Mức độ Khắc nghiệt (Extreme Benchmark) cho hệ thống
-          nhận diện Siamese CNN + FAISS.
-Đặc trưng Khắc nghiệt:
-  - Nhạc nền bị suy giảm âm lượng đáng kể so với SFX (Nhạc nền chỉ đóng vai trò thì thầm/nền mờ).
-  - Tần suất chèn SFX cực kỳ dày đặc (cứ 1.0s - 2.5s chèn 1 SFX).
-  - SFX xếp tầng chồng lấn đa lớp (Multi-layer Overlapping, từ 2 đến 4 lớp tạp âm cùng lúc).
-  - Tỷ số năng lượng RMS của mỗi SFX vượt trội gấp 2.0x - 4.0x so với nhạc nền.
-Tác giả: a.i (Chuyên gia AI & Xử lý Tín hiệu Số)
-"""
-
 import os
 import sys
 import glob

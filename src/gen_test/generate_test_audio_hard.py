@@ -1,14 +1,3 @@
-"""
-Module: generate_test_audio_hard.py
-Mục đích: Tạo tập dữ liệu kiểm thử âm nhạc Mức độ Khó (Hard Benchmark) cho hệ thống
-          nhận diện Siamese CNN + FAISS.
-Đặc trưng:
-  - SFX chèn dày đặc (cứ 2.0s - 4.5s chèn 1 SFX).
-  - Cho phép các SFX chồng lấn (overlap) đè lên nhau trên dòng thời gian.
-  - Tỷ số năng lượng RMS của SFX tiệm cận hoặc tương đương nhạc nền (75% - 125% RMS nhạc).
-Tác giả: a.i (Chuyên gia AI & Xử lý Tín hiệu Số)
-"""
-
 import os
 import sys
 import glob

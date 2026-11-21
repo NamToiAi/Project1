@@ -1,10 +1,3 @@
-"""
-Module: generate_test_audio.py
-Mục đích: Tạo tập dữ liệu kiểm thử (Test Benchmark) âm nhạc thực tế cho hệ thống
-          nhận diện Siamese CNN + FAISS với cơ chế Bỏ phiếu Đa phân đoạn (Multi-segment Voting).
-Tác giả: a.i (Chuyên gia AI & Xử lý Tín hiệu Số)
-"""
-
 import os
 import sys
 import glob
