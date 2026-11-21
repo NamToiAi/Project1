@@ -1,23 +1,34 @@
 """
 debug_scores.py: Soi trực tiếp từng con số mà mô hình tính ra
 """
+import os
+import sys
 import torch
 import librosa
 import numpy as np
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 from src.model import SiameseNetwork
 from src.audio_profiler import MultiTaskMusicTagger, INSTRUMENT_LABELS
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
+siamese_path = os.path.join(ROOT_DIR, 'checkpoints', 'siamese_best_epoch.pth')
+tagger_path = os.path.join(ROOT_DIR, 'checkpoints', 'music_tagger_extended_best.pth')
+audio_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT_DIR, "art_roseman-sad-violin-solo-571959.mp3")
+
 siamese = SiameseNetwork(embedding_dim=128).to(device)
-siamese.load_state_dict(torch.load('./checkpoints/siamese_best_epoch.pth', map_location=device))
+siamese.load_state_dict(torch.load(siamese_path, map_location=device))
 siamese.eval()
 
 tagger = MultiTaskMusicTagger(emb_dim=128, n_genres=30, n_insts=32, n_moods=28, n_techs=12).to(device)
-tagger.load_state_dict(torch.load('./checkpoints/music_tagger_extended_best.pth', map_location=device))
+tagger.load_state_dict(torch.load(tagger_path, map_location=device))
 tagger.eval()
 
-y, sr = librosa.load("art_roseman-sad-violin-solo-571959.mp3", sr=22050, mono=True)
+y, sr = librosa.load(audio_path, sr=22050, mono=True)
 target_len = int(22050 * 5.0)
 hop_len = int(22050 * 1.0)
 

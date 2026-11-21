@@ -40,23 +40,26 @@ MODEL_PATH = './checkpoints/siamese_best_epoch.pth'
 
 def clean_track_name(filename: str) -> str:
     """Làm sạch tên file trong database để lấy ID bài hát gốc."""
-    name = os.path.splitext(filename)[0]
+    name = re.sub(r'\.(npy|wav|mp3)$', '', filename, flags=re.IGNORECASE)
     prefix = re.sub(r'_seg_\d+$', '', name)
     track_id = re.sub(r'_tempo\d+(\.\d+)?$', '', prefix)
     return track_id.strip()
 
+def normalize_for_match(text: str) -> str:
+    """Chuẩn hóa ký tự đặc biệt và khoảng trắng để đối khớp nhãn ổn định."""
+    return re.sub(r'[^a-z0-9]+', ' ', text.lower()).strip()
+
 def extract_ground_truth(test_filename: str, known_tracks: set) -> str:
-    base_name = os.path.splitext(test_filename)[0]
-    # Chuẩn hóa dấu gạch dưới thành khoảng trắng để đối soát đồng nhất
+    base_name = re.sub(r'\.(wav|mp3|flac|ogg|m4a)$', '', test_filename, flags=re.IGNORECASE)
     base_clean = re.sub(r'^(noisy_eval_|noisy_hard_|noisy_extreme_|clean_|test_)', '', base_name)
-    base_clean = base_clean.replace('_', ' ').strip()
+    base_norm = normalize_for_match(base_clean)
 
     for track in sorted(known_tracks, key=len, reverse=True):
-        track_clean = track.replace('_', ' ').strip()
-        if track_clean.lower() in base_clean.lower() or base_clean.lower() in track_clean.lower():
+        track_norm = normalize_for_match(track)
+        if track_norm and (track_norm in base_norm or base_norm in track_norm):
             return track
-    
-    return base_clean
+
+    return base_clean.replace('_', ' ').strip()
 
 def audio_slice_to_mel(y_slice: np.ndarray) -> np.ndarray:
     mel_spec = librosa.feature.melspectrogram(

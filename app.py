@@ -71,28 +71,27 @@ def load_system():
 siamese_model, tagger_model, index, mapping, device = load_system()
 
 def clean_track_name(filename: str) -> str:
-    name = os.path.splitext(filename)[0]
+    name = re.sub(r'\.(npy|wav|mp3)$', '', filename, flags=re.IGNORECASE)
     prefix = re.sub(r'_seg_\d+$', '', name)
     track_id = re.sub(r'_tempo\d+(\.\d+)?$', '', prefix)
     return track_id.replace('_', ' ').strip()
 
-def audio_slice_to_mel(y_slice: np.ndarray, global_ref: float = None) -> np.ndarray:
+def audio_slice_to_mel(y_slice: np.ndarray) -> np.ndarray:
     if len(y_slice) < TARGET_SAMPLES:
         y_slice = np.pad(y_slice, (0, TARGET_SAMPLES - len(y_slice)), mode='constant')
     else:
         y_slice = y_slice[:TARGET_SAMPLES]
 
     mel_spec = librosa.feature.melspectrogram(
-        y=y_slice, 
-        sr=SAMPLE_RATE, 
-        n_fft=N_FFT, 
-        hop_length=HOP_LENGTH, 
+        y=y_slice,
+        sr=SAMPLE_RATE,
+        n_fft=N_FFT,
+        hop_length=HOP_LENGTH,
         n_mels=N_MELS
     )
-    
-    # Chuẩn hóa năng lượng phổ theo mốc tham chiếu cực đại toàn bài hát
-    ref_val = global_ref if (global_ref is not None and global_ref > 1e-6) else np.max(mel_spec)
-    mel_db = librosa.power_to_db(mel_spec, ref=ref_val, top_db=TOP_DB)
+
+    # Chuẩn hóa theo đỉnh cực đại từng lát cắt (đồng bộ với bước huấn luyện và FAISS)
+    mel_db = librosa.power_to_db(mel_spec, ref=np.max, top_db=TOP_DB)
     mel_normalized = np.clip((mel_db + TOP_DB) / TOP_DB, 0.0, 1.0).astype(np.float32)
     return mel_normalized
 
@@ -117,26 +116,24 @@ with col_left:
             "thiên kiến phân phối đuôi dài (Long-tail Prior Bias) trên tập dữ liệu lớn."
         )
 
+    btn_recognize = False
     if uploaded_file is not None:
         st.audio(uploaded_file, format=uploaded_file.type)
-        temp_path = os.path.join("./", f"temp_{uploaded_file.name}")
-        with open(temp_path, "wb") as f:
-            f.write(uploaded_file.getbuffer())
-
         btn_recognize = st.button("🚀 Bắt đầu nhận diện & Phân tích", type="primary", use_container_width=True)
 
 with col_right:
     st.subheader("2. Kết quả nhận diện (Audio Retrieval)")
     if uploaded_file is not None and btn_recognize:
+        temp_path = os.path.join("./", f"temp_{os.path.basename(uploaded_file.name)}")
         with st.spinner("Đang trích xuất Log-Mel, tính toán vector và quét FAISS..."):
             start_time = time.time()
-            y, _ = librosa.load(temp_path, sr=SAMPLE_RATE, mono=True)
-
-            # 1. Tính toán giá trị tham chiếu năng lượng phổ toàn bài
-            full_mel = librosa.feature.melspectrogram(
-                y=y, sr=SAMPLE_RATE, n_fft=N_FFT, hop_length=HOP_LENGTH, n_mels=N_MELS
-            )
-            global_mel_ref = float(np.max(full_mel))
+            try:
+                with open(temp_path, "wb") as f:
+                    f.write(uploaded_file.getbuffer())
+                y, _ = librosa.load(temp_path, sr=SAMPLE_RATE, mono=True)
+            finally:
+                if os.path.exists(temp_path):
+                    os.remove(temp_path)
 
             if len(y) < TARGET_SAMPLES:
                 y = np.pad(y, (0, TARGET_SAMPLES - len(y)), mode='constant')
@@ -145,7 +142,6 @@ with col_right:
             track_scores = defaultdict(lambda: {'count': 0, 'min_dist': float('inf'), 'dist_sum': 0.0})
             collected_embeddings = []
 
-            # 2. Vòng lặp trích xuất lát cắt với mốc tham chiếu đồng nhất
             with torch.no_grad():
                 for i in range(num_slices):
                     start = i * QUERY_HOP_SAMPLES
@@ -153,13 +149,13 @@ with col_right:
                     if end > len(y):
                         break
                     y_slice = y[start:end]
-                    
-                    mel = audio_slice_to_mel(y_slice, global_ref=global_mel_ref)
+
+                    mel = audio_slice_to_mel(y_slice)
                     tensor_in = torch.from_numpy(mel).unsqueeze(0).unsqueeze(0).float().to(device)
                     emb = siamese_model.forward_once(tensor_in).cpu().numpy()[0]
-                    
+
                     collected_embeddings.append(emb)
-                    
+
                     emb_search = np.expand_dims(emb, axis=0).astype('float32')
                     distances, indices = index.search(emb_search, K_SEARCH)
 
@@ -182,19 +178,15 @@ with col_right:
 
             # Phân tích hồ sơ âm nhạc kết hợp DSP và 4 ngưỡng độc lập
             music_profile = profile_audio_track(
-                y, 
-                collected_embeddings, 
-                tagger_model, 
+                y,
+                collected_embeddings,
+                tagger_model,
                 device,
                 inst_threshold=inst_thresh,
                 genre_threshold=genre_thresh,
                 mood_threshold=mood_thresh,
                 tech_threshold=tech_thresh
             )
-
-            # Dọn dẹp tệp tạm an toàn
-            if os.path.exists(temp_path):
-                os.remove(temp_path)
 
         if ranked:
             top1_song, top1_votes, top1_min_d, top1_avg_d = ranked[0]
@@ -207,7 +199,7 @@ with col_right:
                 ### 🏆 Bản ghi khớp nhất (Top-1 Match):
                 * **Tên bài hát:** `{top1_song}`
                 * **Số phiếu bình chọn (Voting Score):** `{top1_votes} / {num_slices * K_SEARCH}` lát cắt
-                * **Khoảng cách Euclidean L2 nhỏ nhất:** `{top1_min_d:.6f}` *(Càng gần 0 độ tin cậy càng cao)*
+                * **Bình phương khoảng cách L2 nhỏ nhất:** `{top1_min_d:.6f}` *(Càng gần 0 độ tin cậy càng cao)*
                 """)
             else:
                 st.warning("⚠️ **Bản ghi ngoài cơ sở dữ liệu (Out-of-Distribution - OOD)!**")
@@ -220,8 +212,8 @@ with col_right:
                         "Thứ hạng": f"#{r}",
                         "Tên bài hát": s_name,
                         "Số phiếu bầu": votes,
-                        "Khoảng cách L2 (Min)": f"{min_d:.4f}",
-                        "Khoảng cách L2 (TB)": f"{avg_d:.4f}"
+                        "Bình phương L2 (Min)": f"{min_d:.4f}",
+                        "Bình phương L2 (TB)": f"{avg_d:.4f}"
                     })
                 st.dataframe(pd.DataFrame(df_display), use_container_width=True)
 

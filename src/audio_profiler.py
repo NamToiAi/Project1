@@ -259,7 +259,7 @@ def profile_audio_track(
     inst_threshold: float = 0.12,
     genre_threshold: float = 0.15,
     mood_threshold: float = 0.08,
-    tech_threshold: float = 0.18,
+    tech_threshold: float = 0.15,
 ) -> Dict[str, Any]:
     """
     Tổng hợp toàn bộ hồ sơ âm nhạc:

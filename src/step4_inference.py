@@ -36,7 +36,7 @@ def clean_track_name(filename: str) -> str:
     """
     Rút trích tên bài hát gốc, loại bỏ các hậu tố kỹ thuật (_seg_XXX, _tempoX.XX, .npy).
     """
-    name = os.path.splitext(filename)[0]
+    name = re.sub(r'\.(npy|wav|mp3)$', '', filename, flags=re.IGNORECASE)
     prefix = re.sub(r'_seg_\d+$', '', name)
     track_id = re.sub(r'_tempo\d+(\.\d+)?$', '', prefix)
     return track_id
@@ -134,7 +134,7 @@ def main():
 
     # 5. Xử lý dự phòng nếu nhiễu quá nặng không phân đoạn nào vượt qua ngưỡng khắt khe
     if not track_scores:
-        print("\n[CẢNH BÁO] Không có phân đoạn nào đạt ngưỡng tương đồng an toàn (L2 <= 0.0803).")
+        print(f"\n[CẢNH BÁO] Không có phân đoạn nào đạt ngưỡng tương đồng an toàn (L2^2 <= {DISTANCE_THRESHOLD}).")
         print("Tự động nới lỏng ngưỡng để lấy kết quả khả dĩ nhất...")
         with torch.no_grad():
             for i in range(num_slices):
@@ -174,8 +174,8 @@ def main():
     for rank, (song_id, votes, min_d, avg_d) in enumerate(ranked_tracks[:10], start=1):
         print(f"[{rank:02d}] Tên bài hát: {song_id}")
         print(f"     - Số phiếu tin cậy: {votes}")
-        print(f"     - Khoảng cách Euclidean nhỏ nhất: {min_d:.6f}")
-        print(f"     - Khoảng cách Euclidean trung bình: {avg_d:.6f}")
+        print(f"     - Bình phương khoảng cách L2 nhỏ nhất: {min_d:.6f}")
+        print(f"     - Bình phương khoảng cách L2 trung bình: {avg_d:.6f}")
         print("-" * 75)
 
 if __name__ == '__main__':
