@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import math
 import time
 from collections import defaultdict
 import streamlit as st
@@ -31,15 +32,16 @@ HOP_LENGTH = 512
 N_MELS = 128
 TOP_DB = 80.0
 K_SEARCH = 10
-
+SIGMA = 0.15
 # 1. Nạp Model & Database (Cached để tối ưu tốc độ)
 @st.cache_resource
 def load_system():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    model_path = './checkpoints/siamese_best_epoch.pth'
-    tagger_path = './checkpoints/music_tagger_extended_best.pth'
-    index_path = './database/music_database.index'
-    mapping_path = './database/mapping.json'
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    model_path = os.path.join(base_dir, 'checkpoints', 'siamese_best_epoch.pth')
+    tagger_path = os.path.join(base_dir, 'checkpoints', 'music_tagger_extended_best.pth')
+    index_path = os.path.join(base_dir, 'database', 'music_database.index')
+    mapping_path = os.path.join(base_dir, 'database', 'mapping.json')
 
     # 1. Siamese Backbone (Metric Learning 128-d)
     siamese_model = SiameseNetwork(embedding_dim=128).to(device)
@@ -140,7 +142,7 @@ with col_right:
                 y = np.pad(y, (0, TARGET_SAMPLES - len(y)), mode='constant')
 
             num_slices = max(1, int((len(y) - TARGET_SAMPLES) // QUERY_HOP_SAMPLES) + 1)
-            track_scores = defaultdict(lambda: {'count': 0, 'min_dist': float('inf'), 'dist_sum': 0.0})
+            track_stats = defaultdict(lambda: {'score': 0.0, 'dists': []})
             collected_embeddings = []
 
             with torch.no_grad():
@@ -160,21 +162,32 @@ with col_right:
                     emb_search = np.expand_dims(emb, axis=0).astype('float32')
                     distances, indices = index.search(emb_search, K_SEARCH)
 
+                    # Khử trùng lặp theo từng lát cắt và cộng trọng số suy giảm hàm mũ
+                    slice_best = {}
                     for rank in range(K_SEARCH):
                         dist = float(distances[0][rank])
                         idx = indices[0][rank]
                         song_id = clean_track_name(mapping[idx])
-                        track_scores[song_id]['count'] += 1
-                        track_scores[song_id]['dist_sum'] += dist
-                        if dist < track_scores[song_id]['min_dist']:
-                            track_scores[song_id]['min_dist'] = dist
+                        if song_id not in slice_best or dist < slice_best[song_id]:
+                            slice_best[song_id] = dist
+
+                    for song_id, best_d in slice_best.items():
+                        track_stats[song_id]['score'] += math.exp(-best_d / SIGMA)
+                        track_stats[song_id]['dists'].append(best_d)
 
             ranked = []
-            for song_id, data in track_scores.items():
-                avg_dist = data['dist_sum'] / data['count']
-                ranked.append((song_id, data['count'], data['min_dist'], avg_dist))
+            for song_id, data in track_stats.items():
+                dists_sorted = sorted(data['dists'])
+                ranked.append({
+                    'song_id': song_id,
+                    'score': data['score'],
+                    'norm_score': data['score'] / num_slices,
+                    'matched_slices': len(dists_sorted),
+                    'min_d2': dists_sorted[0],
+                    'top3_mean_d2': float(np.mean(dists_sorted[:3])),
+                })
 
-            ranked.sort(key=lambda x: (-x[1], x[2]))
+            ranked.sort(key=lambda x: (-x['score'], x['top3_mean_d2'], x['min_d2']))
             elapsed = time.time() - start_time
 
             # Phân tích hồ sơ âm nhạc kết hợp DSP và 4 ngưỡng độc lập
@@ -190,31 +203,51 @@ with col_right:
             )
 
         if ranked:
-            top1_song, top1_votes, top1_min_d, top1_avg_d = ranked[0]
-            
-            is_recognized = (top1_votes >= max(2, int(num_slices * 0.15))) and (top1_min_d <= 0.85)
+            top1 = ranked[0]
+            top2_score = ranked[1]['score'] if len(ranked) > 1 else 1e-6
+            score_ratio = top1['score'] / max(top2_score, 1e-6)
+
+            # Quy tắc phân định 2 tầng hiệu chuẩn thực nghiệm
+            tier1_match = (top1['norm_score'] >= 0.42) and (top1['top3_mean_d2'] <= 0.03)
+            tier2_noisy_match = (top1['norm_score'] >= 0.25) and (score_ratio >= 1.50) and (top1['top3_mean_d2'] <= 0.05)
+            is_recognized = tier1_match or tier2_noisy_match
 
             if is_recognized:
                 st.success(f"**Đã nhận diện thành công!** (Thời gian xử lý: `{elapsed:.2f}s`)")
                 st.markdown(f"""
-                ### 🏆 Bản ghi khớp nhất (Top-1 Match):
-                * **Tên bài hát:** `{top1_song}`
-                * **Số phiếu bình chọn (Voting Score):** `{top1_votes} / {num_slices * K_SEARCH}` lát cắt
-                * **Bình phương khoảng cách L2 nhỏ nhất:** `{top1_min_d:.6f}` *(Càng gần 0 độ tin cậy càng cao)*
+                ### 🏆 Bản ghi khớp nhất (Hạng 1):
+                * **Tên bài hát:** `{top1['song_id']}`
+                * **Điểm trọng số chuẩn hóa:** `{top1['norm_score']:.4f}` *(khớp trên `{top1['matched_slices']} / {num_slices}` lát cắt; tỷ số hạng 1/2: `{score_ratio:.2f}x`)*
+                * **Trung bình bình phương L2 (3 lát cắt gần nhất):** `{top1['top3_mean_d2']:.6f}` *(nhỏ nhất: `{top1['min_d2']:.6f}`)*
                 """)
             else:
-                st.warning("⚠️ **Bản ghi ngoài cơ sở dữ liệu (Out-of-Distribution - OOD)!**")
-                st.info("Hệ thống không tìm thấy bài hát trùng khớp trong kho chỉ mục FAISS, nhưng đã tự động trích xuất đầy đủ hồ sơ âm học và ngữ nghĩa bên dưới.")
+                st.warning(f"⚠️ **Bản ghi ngoài cơ sở dữ liệu!** (Thời gian xử lý: `{elapsed:.2f}s`)")
+                st.info(
+                    f"Không tìm thấy bản ghi trùng khớp trong kho chỉ mục FAISS "
+                    f"(điểm chuẩn hóa: `{top1['norm_score']:.4f}`, tỷ số hạng 1/2: `{score_ratio:.2f}x`). "
+                    f"Hệ thống chuyển sang chế độ đề xuất các bản nhạc tương đồng nhất về phong cách và âm sắc:"
+                )
+                sim_rows = []
+                for r, item in enumerate(ranked[:5], start=1):
+                    cos_sim = max(0.0, 1.0 - item['top3_mean_d2'] / 2.0) * 100.0
+                    sim_rows.append({
+                        "Gợi ý": f"#{r}",
+                        "Bản nhạc tương đồng trong kho": item['song_id'],
+                        "Độ tương đồng góc (%)": f"{cos_sim:.2f}%",
+                        "Điểm trọng số / lát cắt": f"{item['norm_score']:.4f}",
+                    })
+                st.dataframe(pd.DataFrame(sim_rows), use_container_width=True)
 
-            with st.expander("🔍 Xem chi tiết bảng xếp hạng Top-10 ứng viên FAISS", expanded=is_recognized):
+            with st.expander("🔍 Xem chi tiết bảng xếp hạng 10 ứng viên gần nhất trong FAISS", expanded=is_recognized):
                 df_display = []
-                for r, (s_name, votes, min_d, avg_d) in enumerate(ranked[:10], start=1):
+                for r, item in enumerate(ranked[:10], start=1):
                     df_display.append({
                         "Thứ hạng": f"#{r}",
-                        "Tên bài hát": s_name,
-                        "Số phiếu bầu": votes,
-                        "Bình phương L2 (Min)": f"{min_d:.4f}",
-                        "Bình phương L2 (TB)": f"{avg_d:.4f}"
+                        "Tên bài hát": item['song_id'],
+                        "Điểm trọng số": f"{item['score']:.2f}",
+                        "Điểm / lát cắt": f"{item['norm_score']:.4f}",
+                        "Số lát cắt khớp": f"{item['matched_slices']}/{num_slices}",
+                        "TB 3 lát L2^2": f"{item['top3_mean_d2']:.4f}",
                     })
                 st.dataframe(pd.DataFrame(df_display), use_container_width=True)
 

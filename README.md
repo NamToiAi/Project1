@@ -7,7 +7,7 @@ Hệ thống nhận diện âm nhạc kháng nhiễu và phân tích đặc trư
 - **Hệ thống Nhận diện Âm nhạc Kháng nhiễu (Core Retrieval System):**
   - Huấn luyện mạng tích chập đôi (Siamese CNN) bằng hàm mất mát **Triplet Margin Loss** ($\alpha = 1.0$), tối ưu hóa không gian nhúng $128$ chiều chuẩn hóa $L_2$ trên mặt cầu đơn vị.
   - Quy trình sinh mẫu huấn luyện bảo toàn tỷ số tín hiệu trên nhiễu vật lý (**Joint Peak Normalization**, $\text{SNR} \sim \mathcal{U}(-2.0, 5.0\text{ dB})$) kết hợp tạp âm môi trường/video (ESC-50) và tăng cường nhịp độ (Phase Vocoder time-stretch $0.85\times - 1.15\times$).
-  - Cơ chế suy luận chống trôi dạt vector (**Dense Sliding Window - Hop 1.0s**) kết hợp thuật toán **Bỏ phiếu tích lũy đa khung thời gian (Cumulative Multi-Segment Voting)** trên FAISS, đạt độ chính xác **$87.5\%$ Top-1 và $100\%$ Top-3** trên môi trường tạp âm nặng với độ trễ chỉ **$0.80\text{s/track}$** trên CPU.
+  - Cơ chế khử trùng lặp từng lát cắt, bỏ phiếu trọng số hàm mũ ($\sigma = 0{,}15$) và phân định hai tầng bản ghi ngoài cơ sở dữ liệu, đạt 100,00% hạng 1 ở kịch bản tạp âm rải rác và 75,00% hạng 1 ở kịch bản tạp âm dày đặc, độ trễ trung bình 0,81 giây/bài (trung vị 0,74 giây/bài) trên CPU. 
 
 - **Module Giải mã Tín hiệu số (DSP) Thích ứng Chuyên sâu:**
   - **Xử lý nhịp tự do (Free Tempo / Rubato):** Tích hợp giải thuật phân tách nguồn âm Harmonic-Percussive Source Separation (HPSS) đánh giá tỷ lệ năng lượng bộ gõ $\text{RMS}_{\text{perc}} / \text{RMS}_{\text{harm}} < 0.18$, giải quyết dứt điểm lỗi bắt nhịp ảo trên các bản độc tấu không phách gõ.
@@ -16,7 +16,7 @@ Hệ thống nhận diện âm nhạc kháng nhiễu và phân tích đặc trư
 
 - **Nghiên cứu Phản biện Thực nghiệm (Case Study - Representation Bottleneck):**
   - Thử nghiệm phương pháp Linear Probing tái sử dụng vector $128$-d trên tập dữ liệu chuẩn mực **MTG-Jamendo** ($18.486$ bản thu, $102$ nhãn đa nhiệm qua 40 Epochs, Best Val Loss: $0.7615$).
-  - Phân tích và định lượng thành công hiện tượng **Nghẽn cổ chai biểu diễn (Representation Bottleneck)**, **Rò rỉ đồng biến thiên Logit (Covariance Leak)** và sự bất lực của các thuật toán hậu xử lý khi tầng gộp toàn cục (Global Average Pooling) đã triệt tiêu biến thiên thời gian vi mô.
+  - Phân tích và định lượng thành công hiện tượng **Nghẽn cổ chai biểu diễn (Representation Bottleneck)**, **Rò rỉ đồng biến thiên Logit (Covariance Leak)** và sự bất lực của các thuật toán hậu xử lý vì suy giảm độ phân giải thời gian qua 4 tầng MaxPool2d(2, 2), nút thắt nén tuyến tính $26.624 \to 128$ chiều, lỗi trích xuất 5 giây đầu và nhiễu nhãn trên MTG-Jamendo.
 
 ---
 
@@ -30,13 +30,12 @@ E:\Project1\
 ├── database/
 │   ├── mapping.json                        # Bảng ánh xạ ID lát cắt sang tên tệp âm thanh gốc
 │   └── music_database.index                # Cơ sở dữ liệu vector FAISS (IndexFlatL2, d=128)
-├── docs/
-│   ├── math.md                             # Cơ sở toán học STFT, Triplet Loss & Phân tích GAP
-│   └── tagger_loss_curves.png              # Biểu đồ hội tụ 40 Epochs trên MTG-Jamendo
+│   
 ├── result/
 │   ├── benchmark_results.csv               # Bảng nghiệm thu chi tiết hệ thống truy xuất
 │   ├── benchmark_chart.png                 # Biểu đồ phân tích hiệu năng theo kịch bản nhiễu
 │   └── loss_curve.png                      # Đường cong hội tụ hàm mất mát Triplet Loss
+|   └── tagger_loss_curves.png              # Biểu đồ hội tụ 40 Epochs trên MTG-Jamendo
 ├── src/
 │   ├── model.py                            # Định nghĩa kiến trúc Siamese CNN (PyTorch)
 │   ├── audio_profiler.py                   # Module DSP thích ứng & Tháp phân loại đa nhiệm
@@ -53,14 +52,16 @@ E:\Project1\
 │       ├── batch_eval.py                   # Kiểm thử định lượng diện rộng trên 3 kịch bản nhiễu
 │       └── plot_benchmark.py               # Tự động vẽ biểu đồ nghiệm thu từ CSV
 ├── tests/
-│   └── diagnostics/                        # Kịch bản chẩn đoán chuyên sâu (Research Case Study)
+│   └── diagnosis/                          # Kịch bản chẩn đoán chuyên sâu (Research Case Study)
 │       ├── debug_score.py                  # Bóc tách Logit, xác suất nền và Delta Logit nơ-ron
 │       ├── test_collapse.py                # Kiểm tra hiện tượng sụp đổ không gian đặc trưng
 │       └── visualize_mel.py                # Trực quan hóa ma trận phổ Mel 2D
+|       |__ calibrate_ood.py                # kịch bản hiệu chuẩn
 ├── app.py                                  # Ứng dụng Web Demo hoàn chỉnh (Streamlit)
 ├── requirements.txt                        # Danh sách thư viện phụ thuộc đã khóa phiên bản
 ├── .gitignore                              # Bộ lọc loại trừ checkpoint nặng và tệp rác hệ thống
 └── README.md                               # Tài liệu hướng dẫn dự án
+|__ math.md                                 # Cơ sở toán học STFT, Triplet Loss
 ```
 
 ---
@@ -120,21 +121,21 @@ Mô hình sẽ tự động trích xuất các vector $128$-d và gắn trực t
 
 | Kịch bản kiểm thử (Test Scenario)          | Số lượng mẫu ($N$) | Top-1 Accuracy (%) | Top-3 Rate (%) | Top-5 Rate (%) | Top-10 Rate (%) |    MRR     | Độ trễ TB |
 | :----------------------------------------- | :----------------: | :----------------: | :------------: | :------------: | :-------------: | :--------: | :-------: |
-| **Normal SFX** (Tạp âm rải rác)            |         32         |     **87.50%**     |  **100.00%**   |  **100.00%**   |   **100.00%**   | **0.9232** |   0.88s   |
-| **Hard Scenario** (Tạp âm dày & Chồng lấn) |         32         |     **53.12%**     |   **84.38%**   |   **93.75%**   |   **96.88%**    | **0.6923** |   0.85s   |
-| **Extreme Scenario** (Tạp âm át toàn phần) |         32         |     **0.00%**      |   **3.12%**    |   **6.25%**    |   **18.75%**    | **0.0462** |   0.75s   |
-| **Tổng thể (Overall Benchmark)**           |       **96**       |     **46.88%**     |   **62.50%**   |   **66.67%**   |   **71.88%**    | **0.5569** | **0.83s** |
+| **Normal SFX** (Tạp âm rải rác)            |         32         |     **100.00%**    |  **100.00%**   |  **100.00%**   |   **100.00%**   | **1.000**  |   0.90s   |
+| **Hard Scenario** (Tạp âm dày & Chồng lấn) |         32         |     **75.00%**     |   **81.25%**   |   **84.38%**   |   **90.62%**    | **0.7973** |   0.82s   |
+| **Extreme Scenario** (Tạp âm át toàn phần) |         32         |     **0.00%**      |   **3.12%**    |   **6.25%**    |   **6.25%**     | **0.0385** |   0.72s   |
+| **Tổng thể (Overall Benchmark)**           |       **96**       |     **58.33%**     |   **61.46%**   |   **63.54%**   |   **65.62%**    | **0.6119** | **0.81s** |
 
 ### 2. Đánh giá Module Phân tích Đa nhiệm (MTG-Jamendo 102 nhãn)
 
-- **Tập kiểm định độc lập diện rộng ($2.772$ bài):**
+- **Kết quả đo sơ bộ trên 2.772 mẫu cuối có 84,34% trùng tập huấn luyện**
   - **Thể loại (Genre) Hit@Top-3:** $66.13\%$ (so với ngẫu nhiên $10.0\%$).
   - **Kỹ thuật phối khí (Technique) Hit@Top-3:** $66.16\%$ (so với ngẫu nhiên $25.0\%$).
   - **Nhạc cụ (Instrument) Hit@Top-3:** $46.28\%$ (so với ngẫu nhiên $9.38\%$).
   - **Sắc thái (Mood) Hit@Top-3:** $29.11\%$ (so với ngẫu nhiên $10.71\%$).
 - **Nghiên cứu điển hình ngoài phân phối (Out-of-Distribution Case Study):**
-  - Thực nghiệm trên các bản ghi độc tấu khắt khe (Violin solo, Cello solo, Drum solo, Vocal acapella) đã xác lập ranh giới vật lý: tầng gộp toàn cục (Global Average Pooling) làm phẳng trục thời gian của mạng đối sánh đã triệt tiêu độ rung tần số (vibrato) và đường bao tắt dần (decay envelope).
-  - Điều này dẫn tới hiện tượng rò rỉ đồng biến thiên Logit ($\Delta z \approx +0.8$ đến $+1.0$ đồng pha), khiến mọi giải pháp hậu xử lý (trừ nền, Z-score, Per-class Thresholding) đều không thể tách bạch được âm sắc vi mô. Chi tiết lý thuyết và số liệu thực nghiệm được trình bày đầy đủ tại `docs/math.md`.
+  - Thực nghiệm trên các bản ghi độc tấu khắt khe gồm vĩ cầm, trung cầm, trống và giọng hát không nhạc đệm đã xác lập rõ ranh giới biểu diễn: bốn tầng MaxPool2d(2, 2) thu gọn trục thời gian từ 216 khung xuống chỉ còn 13 bước (khoảng 371,52 mili-giây mỗi bước, thô hơn chu kỳ rung âm của vĩ cầm), kết hợp bước duỗi phẳng và nén tuyến tính 208 lần từ 26.624 xuống 128 chiều dưới mục tiêu đối sánh đã làm suy giảm mạnh thông tin âm sắc vi mô. Bên cạnh đó, khâu tiền xử lý trên tập MTG-Jamendo chỉ trích xuất 5,0 giây đầu mỗi bài và so khớp chuỗi con gây kích hoạt chéo nhãn càng làm trầm trọng thêm sai lệch phân loại.
+  - Hệ quả là hiện tượng rò rỉ đồng biến thiên đầu ra ($\Delta z \approx +0{,}8$ đến $+1{,}0$ đồng pha), khiến mọi biện pháp hậu xử lý như trừ nền tĩnh, chuẩn hóa thống kê hay lọc ngưỡng độc lập theo từng lớp đều không thể tách bạch được âm sắc vi mô. Chi tiết cơ sở lý thuyết và số liệu thực nghiệm được trình bày đầy đủ tại docs/math.md.   
 
 ---
 

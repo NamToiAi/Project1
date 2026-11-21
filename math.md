@@ -9,17 +9,17 @@
 
 Hệ thống được thiết kế theo nguyên lý học biểu diễn kháng nhiễu trực tiếp trên tín hiệu hỗn hợp. Sau thực nghiệm thất bại ở khâu tiền xử lý lọc nhiễu bằng thuật toán xử lý tín hiệu số cổ điển, toàn bộ sóng âm hỗn hợp được đưa thẳng qua phép biến đổi thời gian - tần số để mạng Siamese tích chập hai chiều tự trích xuất các đặc trưng bất biến thông qua hàm mất mát bộ ba.
 
-| Giai đoạn | Tên phân hệ | Biểu diễn toán học | Kích thước dữ liệu | Kiểu dữ liệu |
-| :--- | :--- | :--- | :--- | :--- |
-| **Giai đoạn 1** | Cắt cửa sổ trượt và hòa âm | Sóng âm một chiều ($x_{\text{clean}}, x_{\text{noisy}}$) | $(L,) = (110250,)$ | `float32` |
-| **Giai đoạn 2 (đã loại bỏ)** | Lọc xung tạp âm đồng bộ nhịp | Phân tách `HPSS` và cửa sổ suy giảm cosin bất đối xứng | $(110250,)$ | `float32` |
-| **Giai đoạn 3** | Trích xuất phổ Log-Mel | Tensor phổ Mel một kênh $\mathbf{M}$ | $(C, H, W) = (1, 128, 216)$ | `float32` (`.npy`) |
-| **Giai đoạn 4** | Lấy mẫu bộ ba và gộp lô | Bộ ba Tensor $(\mathbf{B}_A, \mathbf{B}_P, \mathbf{B}_N)$ | $(B, 1, 128, 216)$, $B = 32$ | `torch.FloatTensor` |
-| **Giai đoạn 5** | Trích xuất vector nhúng Siamese | Vector nhúng siêu cầu $\mathbf{e} = f_\theta(\mathbf{x})$ | $(B, 128)$, $\|\mathbf{e}\|_2 = 1$ | `torch.FloatTensor` |
-| **Giai đoạn 6** | Tối ưu hàm mất mát bộ ba | Khoảng cách Euclid bậc nhất $d(A, P), d(A, N)$ | Vô hướng $\mathcal{L} \in \mathbb{R}^+$ | `torch.FloatTensor` |
-| **Giai đoạn 7** | Tìm kiếm vector FAISS | Chỉ mục bình phương khoảng cách Euclid | Chỉ mục $128$ chiều | `faiss.IndexFlatL2` |
-| **Giai đoạn 8** | Kiểm thử đa phân đoạn | Tín hiệu kiểm thử dài $30\text{--}60\text{ giây}$ lồng tạp âm | $[661500, 1323000]$ mẫu | `float32` (`.wav`) |
-| **Giai đoạn 9** | Phân tích hồ sơ âm nhạc | `HPSS`, `Chroma CENS` và mạng đa nhiệm $102$ nhãn | $\mathbf{E} \in \mathbb{R}^{N \times 128} \to (\mathbf{p}_g, \mathbf{p}_i, \mathbf{p}_m, \mathbf{p}_t)$ | `float32` |
+| Giai đoạn                    | Tên phân hệ                     | Biểu diễn toán học                                            | Kích thước dữ liệu                                                                                      | Kiểu dữ liệu        |
+| :--------------------------- | :------------------------------ | :------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------ | :------------------ |
+| **Giai đoạn 1**              | Cắt cửa sổ trượt và hòa âm      | Sóng âm một chiều ($x_{\text{clean}}, x_{\text{noisy}}$)      | $(L,) = (110250,)$                                                                                      | `float32`           |
+| **Giai đoạn 2 (đã loại bỏ)** | Lọc xung tạp âm đồng bộ nhịp    | Phân tách `HPSS` và cửa sổ suy giảm cosin bất đối xứng        | $(110250,)$                                                                                             | `float32`           |
+| **Giai đoạn 3**              | Trích xuất phổ Log-Mel          | Tensor phổ Mel một kênh $\mathbf{M}$                          | $(C, H, W) = (1, 128, 216)$                                                                             | `float32` (`.npy`)  |
+| **Giai đoạn 4**              | Lấy mẫu bộ ba và gộp lô         | Bộ ba Tensor $(\mathbf{B}_A, \mathbf{B}_P, \mathbf{B}_N)$     | $(B, 1, 128, 216)$, $B = 32$                                                                            | `torch.FloatTensor` |
+| **Giai đoạn 5**              | Trích xuất vector nhúng Siamese | Vector nhúng siêu cầu $\mathbf{e} = f_\theta(\mathbf{x})$     | $(B, 128)$, $\|\mathbf{e}\|_2 = 1$                                                                      | `torch.FloatTensor` |
+| **Giai đoạn 6**              | Tối ưu hàm mất mát bộ ba        | Khoảng cách Euclid bậc nhất $d(A, P), d(A, N)$                | Vô hướng $\mathcal{L} \in \mathbb{R}^+$                                                                 | `torch.FloatTensor` |
+| **Giai đoạn 7**              | Tìm kiếm vector FAISS           | Chỉ mục bình phương khoảng cách Euclid                        | Chỉ mục $128$ chiều                                                                                     | `faiss.IndexFlatL2` |
+| **Giai đoạn 8**              | Kiểm thử đa phân đoạn           | Tín hiệu kiểm thử dài $30\text{--}60\text{ giây}$ lồng tạp âm | $[661500, 1323000]$ mẫu                                                                                 | `float32` (`.wav`)  |
+| **Giai đoạn 9**              | Phân tích hồ sơ âm nhạc         | `HPSS`, `Chroma CENS` và mạng đa nhiệm $102$ nhãn             | $\mathbf{E} \in \mathbb{R}^{N \times 128} \to (\mathbf{p}_g, \mathbf{p}_i, \mathbf{p}_m, \mathbf{p}_t)$ | `float32`           |
 
 ---
 
@@ -40,6 +40,7 @@ Tỷ số tín hiệu trên nhiễu tính theo thang decibel:
 $$\text{SNR}_{\text{dB}} = 10 \log_{10} \left( \frac{P_{\text{clean}}}{\alpha^2 P_{\text{sfx}}} \right) \implies \alpha = \sqrt{\frac{P_{\text{clean}}}{P_{\text{sfx}} \cdot 10^{\frac{\text{SNR}_{\text{dB}}}{10}}}}$$
 
 Trong quá trình tạo tập huấn luyện, giá trị $\text{SNR}_{\text{dB}}$ được lấy mẫu ngẫu nhiên đều trên đoạn $[-2{,}0;\, 5{,}0]\text{ dB}$:
+
 - Tại $\text{SNR} = -2{,}0\text{ dB}$: năng lượng tạp âm lớn gấp khoảng $1{,}58$ lần năng lượng nhạc gốc.
 - Tại $\text{SNR} = 5{,}0\text{ dB}$: năng lượng nhạc gốc lớn gấp khoảng $3{,}16$ lần năng lượng tạp âm.
 
@@ -87,6 +88,7 @@ Phép co giãn được áp dụng lên toàn bộ bản nhạc trước khi c�
 ### 2.2. Nguyên nhân thất bại và quyết định chuyển sang học trực tiếp trên dữ liệu hỗn hợp
 
 Thử nghiệm thực tế chỉ ra hai lỗi bản chất không thể khắc phục bằng bộ lọc cổ điển trên tạp âm video băng rộng:
+
 1. **Lọt tạp âm giàu sóng hài**: Các tạp âm có cấu trúc hài âm rõ rệt như tiếng còi, tiếng hét và giọng nói rơi vào thành phần $y_{\text{harm}}$ nên đi xuyên qua tầng lọc mà không bị triệt tiêu.
 2. **Xóa nhầm thành phần nhạc gốc**: Các âm trống trầm và tiếng gõ mạnh của bản nhạc gốc lệch nhẹ khỏi lưới nhịp bị nhận diện nhầm là xung tạp âm, khiến cửa sổ suy giảm biên độ cắt nát cấu trúc tiết tấu và làm méo phổ đầu vào.
 3. **Giới hạn tài nguyên cho tách nguồn học sâu**: Việc thay thế bằng các mô hình học sâu tách nguồn đa băng tần như `BandIt` hay `Demucs` đòi hỏi thời gian huấn luyện và bộ nhớ đồ họa vượt quá giới hạn phiên làm việc trên Google Colab cũng như khung thời gian đồ án.
@@ -148,18 +150,18 @@ Mỗi mẫu huấn luyện là một bộ ba $(\mathbf{x}_a, \mathbf{x}_p, \math
 
 Mạng Siamese ánh xạ phổ đầu vào $f_\theta: \mathbb{R}^{1 \times 128 \times 216} \to \mathbb{S}^{127} \subset \mathbb{R}^{128}$ thông qua $4$ khối tích chập - gộp cực đại, tầng duỗi phẳng và $2$ tầng tuyến tính:
 
-| Tầng / Khối | Cấu trúc phép toán | Kích thước đầu ra | Số tham số học được |
-| :--- | :--- | :--- | :---: |
-| **Đầu vào** | Tensor phổ Log-Mel | $(B, 1, 128, 216)$ | $0$ |
-| **Khối 1** | `Conv2d(1 -> 32, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(32)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)` | $(B, 32, 64, 108)$ | $352$ |
-| **Khối 2** | `Conv2d(32 -> 64, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(64)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)` | $(B, 64, 32, 54)$ | $18.560$ |
-| **Khối 3** | `Conv2d(64 -> 128, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(128)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)` | $(B, 128, 16, 27)$ | $73.984$ |
-| **Khối 4** | `Conv2d(128 -> 256, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(256)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)` | $(B, 256, 8, 13)$ | $295.424$ |
-| **Duỗi phẳng** | `torch.flatten(x, start_dim=1)` | $(B, 26624)$ | $0$ |
-| **Tuyến tính 1** | `Linear(26624 -> 512, bias=False)` $\to$ `BatchNorm1d(512)` $\to$ `ReLU` $\to$ `Dropout(0.3)` | $(B, 512)$ | $13.632.512$ |
-| **Tuyến tính 2** | `Linear(512 -> 128, bias=True)` | $(B, 128)$ | $65.664$ |
-| **Chuẩn hóa $L_2$** | $\mathbf{e} = \mathbf{v} / \max(\|\mathbf{v}\|_2, \epsilon)$ | $(B, 128)$ | $0$ |
-| **Tổng cộng** | Toàn bộ mạng Siamese | $(B, 128)$ | **$14.086.496$** |
+| Tầng / Khối         | Cấu trúc phép toán                                                                                       | Kích thước đầu ra  | Số tham số học được |
+| :------------------ | :------------------------------------------------------------------------------------------------------- | :----------------- | :-----------------: |
+| **Đầu vào**         | Tensor phổ Log-Mel                                                                                       | $(B, 1, 128, 216)$ |         $0$         |
+| **Khối 1**          | `Conv2d(1 -> 32, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(32)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)`     | $(B, 32, 64, 108)$ |        $352$        |
+| **Khối 2**          | `Conv2d(32 -> 64, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(64)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)`    | $(B, 64, 32, 54)$  |      $18.560$       |
+| **Khối 3**          | `Conv2d(64 -> 128, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(128)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)`  | $(B, 128, 16, 27)$ |      $73.984$       |
+| **Khối 4**          | `Conv2d(128 -> 256, k=3, p=1, bias=False)` $\to$ `BatchNorm2d(256)` $\to$ `ReLU` $\to$ `MaxPool2d(2, 2)` | $(B, 256, 8, 13)$  |      $295.424$      |
+| **Duỗi phẳng**      | `torch.flatten(x, start_dim=1)`                                                                          | $(B, 26624)$       |         $0$         |
+| **Tuyến tính 1**    | `Linear(26624 -> 512, bias=False)` $\to$ `BatchNorm1d(512)` $\to$ `ReLU` $\to$ `Dropout(0.3)`            | $(B, 512)$         |    $13.632.512$     |
+| **Tuyến tính 2**    | `Linear(512 -> 128, bias=True)`                                                                          | $(B, 128)$         |      $65.664$       |
+| **Chuẩn hóa $L_2$** | $\mathbf{e} = \mathbf{v} / \max(\|\mathbf{v}\|_2, \epsilon)$                                             | $(B, 128)$         |         $0$         |
+| **Tổng cộng**       | Toàn bộ mạng Siamese                                                                                     | $(B, 128)$         |  **$14.086.496$**   |
 
 Lưu ý: Kiến trúc thực tế **không sử dụng tầng gộp trung bình toàn cục**, mà giảm chiều không gian bằng $4$ tầng `MaxPool2d(2, 2)` liên tiếp rồi duỗi phẳng toàn bộ bản đồ đặc trưng $(256 \times 8 \times 13 = 26.624)$ trước khi nén tuyến tính về $128$ chiều.
 
@@ -208,18 +210,21 @@ $$\frac{\partial \mathcal{L}}{\partial \mathbf{e}_p} = \frac{\mathbf{e}_p - \mat
 Hệ thống lưu trữ toàn bộ vector $128$ chiều trong cấu trúc `faiss.IndexFlatL2(128)` kèm bảng ánh xạ `mapping.json`. Lưu ý toán học quan trọng: hàm `index.search(q, K)` của `faiss.IndexFlatL2` trả về **bình phương khoảng cách Euclid** $d^2(\mathbf{q}, \mathbf{e}_i) = \|\mathbf{q} - \mathbf{e}_i\|_2^2 \in [0{,}0;\, 4{,}0]$.
 
 Về mật độ lập chỉ mục hiện tại:
+
 - Kho nhạc gốc `GTZAN` (`step3_build_faiss.py`): lập chỉ mục từ các lát cắt có bước nhảy $2{,}5\text{ giây}$ (kèm $30\%$ bản nhân bản tốc độ).
 - Các bản nhạc nạp bổ sung (`add_tracks.py`): lập chỉ mục với bước nhảy dày $1{,}0\text{ giây}$ để triệt tiêu độ lệch pha thời gian xuống tối đa $0{,}5\text{ giây}$.
 
-### 6.2. Truy vấn cửa sổ trượt dày và ba biến thể suy luận
+### 6.2. Truy vấn cửa sổ trượt dày, bỏ phiếu trọng số hàm mũ và phân định hai tầng
 
-Với bản nhạc truy vấn dài $T_{\text{clip}}$ giây, hệ thống cắt $U = \max\big(1, \lfloor (T_{\text{clip}} - 5{,}0) / 1{,}0 \rfloor + 1\big)$ lát cắt $5{,}0\text{ giây}$ bước nhảy $1{,}0\text{ giây}$, trích xuất vector $\mathbf{e}_u$ và truy vấn $K = 10$ láng giềng gần nhất trong `FAISS`. Ba kịch bản suy luận trong mã nguồn áp dụng quy tắc tổng hợp như sau:
+Với bản nhạc truy vấn dài $T_{\text{clip}}$ giây, hệ thống trích xuất $U = \max\big(1, \lfloor (T_{\text{clip}} - 5{,}0) / 1{,}0 \rfloor + 1\big)$ lát cắt $5{,}0\text{ giây}$ bước nhảy $1{,}0\text{ giây}$, suy luận vector $\mathbf{e}_u$ và truy vấn $K = 10$ láng giềng gần nhất trong `FAISS`. Toàn bộ ba kịch bản (`step4_inference.py`, `batch_eval.py`, `app.py`) sử dụng đồng nhất thuật toán tổng hợp sau:
 
-1. **Kịch bản dòng lệnh (`step4_inference.py`)**: Chỉ cộng phiếu cho các ứng viên trong $K = 10$ thỏa mãn $d^2 \le 0{,}15$. Nếu toàn bài không có phiếu nào đạt ngưỡng, hệ thống tự động chuyển sang nhánh dự phòng cộng phiếu cho $3$ ứng viên gần nhất mỗi lát cắt không lọc ngưỡng.
-2. **Kịch bản đánh giá hàng loạt (`batch_eval.py`)**: Cộng phiếu trực tiếp cho toàn bộ $K = 10$ ứng viên gần nhất của mỗi lát cắt (không lọc ngưỡng khoảng cách). Xếp hạng bài hát theo số phiếu giảm dần, sau đó theo bình phương khoảng cách nhỏ nhất $d_{\min}^2$ tăng dần:
-   $$\text{Score}(s) = \sum_{u=1}^{U} \sum_{r=1}^{10} \mathbb{I}\big(\text{Track}(u, r) = s\big)$$
-3. **Ứng dụng web (`app.py`)**: Đếm phiếu và xếp hạng giống `batch_eval.py`, đồng thời áp dụng quy tắc phân định bản ghi có trong cơ sở dữ liệu hay ngoài cơ sở dữ liệu:
-   $$\text{Recognized} \iff \Big(V_{\text{top1}} \ge \max\big(2, \lfloor 0{,}15 \cdot U \rfloor\big)\Big) \land \big(d_{\min, \text{top1}}^2 \le 0{,}85\big)$$
+1. **Khử trùng lặp theo từng lát cắt**: Trong $K = 10$ láng giềng ở lát cắt thứ $u$, mỗi bài hát $s$ chỉ giữ lại duy nhất bình phương khoảng cách nhỏ nhất $d_{u, s}^2$, nhằm triệt tiêu lợi thế phiếu ảo của các bản nhạc dài có nhiều phân đoạn trong kho.
+2. **Bỏ phiếu trọng số suy giảm theo hàm mũ**: Mỗi lát cắt khớp đóng góp trọng số với hằng số suy giảm $\sigma = 0{,}15$:
+   $$S(s) = \sum_{u \in \mathcal{U}_s} \exp\left(-\frac{d_{u, s}^2}{\sigma}\right), \quad S_{\text{norm}}(s) = \frac{S(s)}{U}$$
+   Các bài hát được xếp hạng theo $S(s)$ giảm dần, sau đó theo trung bình bình phương khoảng cách của $3$ lát cắt gần nhất $d_{\text{top3}}^2(s)$ và giá trị nhỏ nhất $d_{\min}^2(s)$ tăng dần.
+3. **Quy tắc phân định hai tầng cho bản ghi ngoài cơ sở dữ liệu** (`app.py`, `step4_inference.py`): Đặt tỷ số áp đảo giữa hạng $1$ và hạng $2$ là $R_{1/2} = S(s_1) / \max\big(S(s_2), 10^{-6}\big)$. Bản ghi được xác nhận trùng khớp khi thỏa mãn:
+   $$\text{Recognized} \iff \Big(S_{\text{norm}}(s_1) \ge 0{,}42 \;\land\; d_{\text{top3}}^2(s_1) \le 0{,}03\Big) \;\lor\; \Big(S_{\text{norm}}(s_1) \ge 0{,}25 \;\land\; R_{1/2} \ge 1{,}50 \;\land\; d_{\text{top3}}^2(s_1) \le 0{,}05\Big)$$
+   Nếu không thỏa mãn, hệ thống cảnh báo bản ghi ngoài cơ sở dữ liệu và chuyển sang chế độ đề xuất $5$ bản nhạc tương đồng nhất kèm độ tương đồng góc $\cos\theta = 1 - d_{\text{top3}}^2 / 2$.
 
 ---
 
@@ -231,16 +236,16 @@ $$\alpha_k = \beta_k \cdot \frac{\text{RMS}_{\text{music}}^{(k)}}{\text{RMS}_{\t
 
 Sau khi hoàn tất lồng ghép, toàn bộ bản ghi được chuẩn hóa đỉnh chống vỡ tiếng $y_{\text{final}}[n] = y_{\text{mixed}}[n] / \max(1{,}0, \max_n |y_{\text{mixed}}[n]|)$. Với một lớp tạp âm đơn lẻ có tỷ số biên độ hiệu dụng $\beta$, tỷ số tín hiệu trên nhiễu cục bộ là $20\log_{10}(1/\beta)$; khi chồng $M$ lớp tạp âm không tương quan, mức trung bình giảm thêm $10\log_{10}(M)\text{ dB}$.
 
-| Thông số | Cấp độ thường (`generate_test_audio.py`) | Cấp độ khó (`generate_test_audio_hard.py`) | Cấp độ cực đoan (`generate_test_audio_extreme.py`) |
-| :--- | :--- | :--- | :--- |
-| **Thời điểm chèn đầu $t_1$** | $[1{,}5;\, 3{,}0]\text{ giây}$ | $[0{,}5;\, 1{,}5]\text{ giây}$ | $[0{,}2;\, 0{,}8]\text{ giây}$ |
-| **Chu kỳ chèn $\Delta t_k$** | $[7{,}0;\, 10{,}0]\text{ giây}$ | $[2{,}0;\, 4{,}5]\text{ giây}$ | $[1{,}0;\, 2{,}5]\text{ giây}$ |
-| **Chồng lấn tạp âm** | Không (giữ khoảng sạch tối thiểu $1{,}0\text{ giây}$) | Có (tối đa $7{,}0\text{ giây}$/tạp âm, chồng $2\text{--}3$ lớp) | Rất dày (tối đa $10{,}0\text{ giây}$/tạp âm, chồng $3\text{--}6$ lớp) |
-| **Hệ số suy giảm nhạc gốc** | $1{,}0$ ($0\text{ dB}$) | $1{,}0$ ($0\text{ dB}$) | $0{,}28$ ($-11{,}06\text{ dB}$) trước khi tính $\alpha_k$ |
-| **Tỷ số biên độ $\beta_k$** | $[0{,}20;\, 0{,}35]$ | $[0{,}75;\, 1{,}25]$ | $[2{,}00;\, 4{,}00]$ (tính theo phần nhạc đã suy giảm) |
-| **SNR cục bộ $1$ lớp** | $[+9{,}12;\, +13{,}98]\text{ dB}$ | $[-1{,}94;\, +2{,}50]\text{ dB}$ | $[-12{,}04;\, -6{,}02]\text{ dB}$ |
-| **SNR cục bộ khi chồng lớp** | Không chồng lớp | $[-6{,}71;\, -0{,}51]\text{ dB}$ ($2\text{--}3$ lớp) | $[-19{,}82;\, -10{,}79]\text{ dB}$ ($3\text{--}6$ lớp) |
-| **Tiền tố tệp đầu ra** | `noisy_eval_` | `noisy_hard_` | `noisy_extreme_` |
+| Thông số                     | Cấp độ thường (`generate_test_audio.py`)              | Cấp độ khó (`generate_test_audio_hard.py`)                      | Cấp độ cực đoan (`generate_test_audio_extreme.py`)                    |
+| :--------------------------- | :---------------------------------------------------- | :-------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **Thời điểm chèn đầu $t_1$** | $[1{,}5;\, 3{,}0]\text{ giây}$                        | $[0{,}5;\, 1{,}5]\text{ giây}$                                  | $[0{,}2;\, 0{,}8]\text{ giây}$                                        |
+| **Chu kỳ chèn $\Delta t_k$** | $[7{,}0;\, 10{,}0]\text{ giây}$                       | $[2{,}0;\, 4{,}5]\text{ giây}$                                  | $[1{,}0;\, 2{,}5]\text{ giây}$                                        |
+| **Chồng lấn tạp âm**         | Không (giữ khoảng sạch tối thiểu $1{,}0\text{ giây}$) | Có (tối đa $7{,}0\text{ giây}$/tạp âm, chồng $2\text{--}3$ lớp) | Rất dày (tối đa $10{,}0\text{ giây}$/tạp âm, chồng $3\text{--}6$ lớp) |
+| **Hệ số suy giảm nhạc gốc**  | $1{,}0$ ($0\text{ dB}$)                               | $1{,}0$ ($0\text{ dB}$)                                         | $0{,}28$ ($-11{,}06\text{ dB}$) trước khi tính $\alpha_k$             |
+| **Tỷ số biên độ $\beta_k$**  | $[0{,}20;\, 0{,}35]$                                  | $[0{,}75;\, 1{,}25]$                                            | $[2{,}00;\, 4{,}00]$ (tính theo phần nhạc đã suy giảm)                |
+| **SNR cục bộ $1$ lớp**       | $[+9{,}12;\, +13{,}98]\text{ dB}$                     | $[-1{,}94;\, +2{,}50]\text{ dB}$                                | $[-12{,}04;\, -6{,}02]\text{ dB}$                                     |
+| **SNR cục bộ khi chồng lớp** | Không chồng lớp                                       | $[-6{,}71;\, -0{,}51]\text{ dB}$ ($2\text{--}3$ lớp)            | $[-19{,}82;\, -10{,}79]\text{ dB}$ ($3\text{--}6$ lớp)                |
+| **Tiền tố tệp đầu ra**       | `noisy_eval_`                                         | `noisy_hard_`                                                   | `noisy_extreme_`                                                      |
 
 ---
 
@@ -269,13 +274,13 @@ Kết hợp biên độ hiệu dụng tổng $\text{RMS}_{\text{total}}$, tỷ s
 
 Đầu vào là chuỗi $N$ vector $128$ chiều chuẩn hóa $L_2$ trích từ mạng Siamese đóng băng trọng số. Mạng có tổng cộng $178.534$ tham số huấn luyện:
 
-| Phân hệ | Cấu trúc lớp | Kích thước | Số tham số |
-| :--- | :--- | :--- | :---: |
-| **Thân dùng chung** | `Linear(128 -> 256, bias=False)` $\to$ `BatchNorm1d(256)` $\to$ `ReLU` $\to$ `Dropout(0.35)` | $(N, 128) \to (N, 256)$ | $33.280$ |
-| **Tháp Thể loại** | `Linear(256 -> 128, bias=False)` $\to$ `BN1d` $\to$ `ReLU` $\to$ `Dropout(0.35)` $\to$ `Linear(128 -> 30)` | $(N, 256) \to (N, 30)$ | $36.894$ |
-| **Tháp Nhạc cụ** | Tương tự $\to$ `Linear(128 -> 32)` | $(N, 256) \to (N, 32)$ | $37.152$ |
-| **Tháp Sắc thái** | Tương tự $\to$ `Linear(128 -> 28)` | $(N, 256) \to (N, 28)$ | $36.636$ |
-| **Tháp Kỹ thuật** | Tương tự $\to$ `Linear(128 -> 12)` | $(N, 256) \to (N, 12)$ | $34.572$ |
+| Phân hệ             | Cấu trúc lớp                                                                                               | Kích thước              | Số tham số |
+| :------------------ | :--------------------------------------------------------------------------------------------------------- | :---------------------- | :--------: |
+| **Thân dùng chung** | `Linear(128 -> 256, bias=False)` $\to$ `BatchNorm1d(256)` $\to$ `ReLU` $\to$ `Dropout(0.35)`               | $(N, 128) \to (N, 256)$ |  $33.280$  |
+| **Tháp Thể loại**   | `Linear(256 -> 128, bias=False)` $\to$ `BN1d` $\to$ `ReLU` $\to$ `Dropout(0.35)` $\to$ `Linear(128 -> 30)` | $(N, 256) \to (N, 30)$  |  $36.894$  |
+| **Tháp Nhạc cụ**    | Tương tự $\to$ `Linear(128 -> 32)`                                                                         | $(N, 256) \to (N, 32)$  |  $37.152$  |
+| **Tháp Sắc thái**   | Tương tự $\to$ `Linear(128 -> 28)`                                                                         | $(N, 256) \to (N, 28)$  |  $36.636$  |
+| **Tháp Kỹ thuật**   | Tương tự $\to$ `Linear(128 -> 12)`                                                                         | $(N, 256) \to (N, 12)$  |  $34.572$  |
 
 Huấn luyện trên $18.486$ bản thu `MTG-Jamendo` (chia ngẫu nhiên $85/15$ với hạt giống $42$ thành $15.713$ mẫu huấn luyện và $2.773$ mẫu kiểm định) trong $40$ vòng lặp, kích thước lô $64$, hàm mất mát tổng bốn nhánh `BCEWithLogitsLoss`, bộ tối ưu `AdamW` ($10^{-3}$, suy giảm trọng số $10^{-3}$) kèm `ReduceLROnPlateau` (hệ số $0{,}5$, kiên nhẫn $3$).
 

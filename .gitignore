@@ -10,6 +10,7 @@ src/archive/
 dataset/
 new_music/
 test_queries/
+odd_queries/
 *.wav
 *.mp3
 *.npy

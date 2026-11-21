@@ -2,6 +2,7 @@ import os
 import sys
 import re
 import json
+import math
 from collections import defaultdict
 import torch
 import faiss
@@ -30,7 +31,7 @@ TOP_DB = 80.0
 
 # Ngưỡng khoảng cách Euclidean tối đa để chấp nhận một phiếu bầu hợp lệ
 # Các lát cắt bị nhiễu nặng vượt qua ngưỡng này sẽ bị loại bỏ hoàn toàn
-DISTANCE_THRESHOLD = 0.15
+SIGMA = 0.15
 
 def clean_track_name(filename: str) -> str:
     """
@@ -93,13 +94,12 @@ def main():
     if len(y) < TARGET_SAMPLES:
         y = np.pad(y, (0, TARGET_SAMPLES - len(y)), mode='constant')
 
-    # 4. Quét dày liên tục với bước trượt 1.0s (Dense Sliding Window - Không skip)
+    # 4. Quét dày liên tục với bước trượt 1.0s, khử trùng lặp lát cắt và cộng trọng số hàm mũ
     num_slices = max(1, int((len(y) - TARGET_SAMPLES) // QUERY_HOP_SAMPLES) + 1)
     print(f"-> Tổng số phân đoạn 5s quét liên tục: {num_slices} lát cắt (bước trượt {QUERY_HOP_DURATION}s)")
 
-    track_scores = defaultdict(lambda: {'count': 0, 'min_dist': float('inf'), 'dist_sum': 0.0})
-    valid_votes_total = 0
-    K = 10  # Quét Top-10 ứng viên gần nhất cho mỗi phân đoạn
+    track_stats = defaultdict(lambda: {'score': 0.0, 'dists': []})
+    K = 10
 
     with torch.no_grad():
         for i in range(num_slices):
@@ -107,75 +107,60 @@ def main():
             end = start + TARGET_SAMPLES
             if end > len(y):
                 break
-                
+
             y_slice = y[start:end]
             mel = audio_slice_to_mel(y_slice)
             tensor_in = torch.from_numpy(mel).float().unsqueeze(0).to(device)
-            
+
             emb = model.forward_once(tensor_in).cpu().numpy().astype('float32')
             distances, indices = index.search(emb, K)
 
+            slice_best = {}
             for rank in range(K):
                 dist = float(distances[0][rank])
-                
-                # Bộ lọc chất lượng tín hiệu: Bỏ qua hoàn toàn các phân đoạn bị nhiễu phá vỡ đặc trưng
-                if dist > DISTANCE_THRESHOLD:
-                    continue
+                song_id = clean_track_name(mapping[indices[0][rank]])
+                if song_id not in slice_best or dist < slice_best[song_id]:
+                    slice_best[song_id] = dist
 
-                idx = indices[0][rank]
-                raw_seg_name = mapping[idx]
-                song_id = clean_track_name(raw_seg_name)
+            for song_id, best_d in slice_best.items():
+                track_stats[song_id]['score'] += math.exp(-best_d / SIGMA)
+                track_stats[song_id]['dists'].append(best_d)
 
-                track_scores[song_id]['count'] += 1
-                track_scores[song_id]['dist_sum'] += dist
-                valid_votes_total += 1
-                if dist < track_scores[song_id]['min_dist']:
-                    track_scores[song_id]['min_dist'] = dist
-
-    # 5. Xử lý dự phòng nếu nhiễu quá nặng không phân đoạn nào vượt qua ngưỡng khắt khe
-    if not track_scores:
-        print(f"\n[CẢNH BÁO] Không có phân đoạn nào đạt ngưỡng tương đồng an toàn (L2^2 <= {DISTANCE_THRESHOLD}).")
-        print("Tự động nới lỏng ngưỡng để lấy kết quả khả dĩ nhất...")
-        with torch.no_grad():
-            for i in range(num_slices):
-                start = i * QUERY_HOP_SAMPLES
-                end = start + TARGET_SAMPLES
-                if end > len(y):
-                    break
-                y_slice = y[start:end]
-                mel = audio_slice_to_mel(y_slice)
-                tensor_in = torch.from_numpy(mel).float().unsqueeze(0).to(device)
-                emb = model.forward_once(tensor_in).cpu().numpy().astype('float32')
-                distances, indices = index.search(emb, 3)
-                for rank in range(3):
-                    dist = float(distances[0][rank])
-                    idx = indices[0][rank]
-                    song_id = clean_track_name(mapping[idx])
-                    track_scores[song_id]['count'] += 1
-                    track_scores[song_id]['dist_sum'] += dist
-                    valid_votes_total += 1
-                    if dist < track_scores[song_id]['min_dist']:
-                        track_scores[song_id]['min_dist'] = dist
-
-    # 6. Xếp hạng tổng hợp các bài hát theo số phiếu hợp lệ và khoảng cách nhỏ nhất
+    # 5. Xếp hạng tổng hợp theo điểm trọng số giảm dần và khoảng cách tăng dần
     ranked_tracks = []
-    for song_id, data in track_scores.items():
-        avg_dist = data['dist_sum'] / data['count']
-        ranked_tracks.append((song_id, data['count'], data['min_dist'], avg_dist))
+    for song_id, data in track_stats.items():
+        dists_sorted = sorted(data['dists'])
+        ranked_tracks.append({
+            'song_id': song_id,
+            'score': data['score'],
+            'norm_score': data['score'] / num_slices,
+            'matched_slices': len(dists_sorted),
+            'min_d2': dists_sorted[0],
+            'top3_mean_d2': float(np.mean(dists_sorted[:3])),
+        })
 
-    # Tiêu chí sắp xếp: Số phiếu bầu hợp lệ cao nhất -> Khoảng cách tối thiểu nhỏ nhất
-    ranked_tracks.sort(key=lambda x: (-x[1], x[2]))
+    ranked_tracks.sort(key=lambda x: (-x['score'], x['top3_mean_d2'], x['min_d2']))
+
+    top1 = ranked_tracks[0]
+    top2_score = ranked_tracks[1]['score'] if len(ranked_tracks) > 1 else 1e-6
+    score_ratio = top1['score'] / max(top2_score, 1e-6)
+    is_recognized = (
+        (top1['norm_score'] >= 0.42 and top1['top3_mean_d2'] <= 0.03)
+        or (top1['norm_score'] >= 0.25 and score_ratio >= 1.50 and top1['top3_mean_d2'] <= 0.05)
+    )
 
     print("\n" + "=" * 75)
-    print("KẾT QUẢ NHẬN DIỆN TỔNG HỢP (TOP-10 BÀI HÁT KHẢ DĨ NHẤT):")
-    print(f"(Tổng hợp từ {num_slices} lát cắt; {valid_votes_total} phiếu hợp lệ)")
+    if is_recognized:
+        print(f"TRẠNG THÁI: NHẬN DIỆN TRÙNG KHỚP -> {top1['song_id']}")
+    else:
+        print("TRẠNG THÁI: BẢN GHI NGOÀI CƠ SỞ DỮ LIỆU (CHUYỂN SANG GỢI Ý TƯƠNG ĐỒNG)")
+    print(f"(Tổng hợp từ {num_slices} lát cắt | Điểm chuẩn hóa: {top1['norm_score']:.4f} | Tỷ số hạng 1/2: {score_ratio:.2f}x)")
     print("=" * 75)
 
-    for rank, (song_id, votes, min_d, avg_d) in enumerate(ranked_tracks[:10], start=1):
-        print(f"[{rank:02d}] Tên bài hát: {song_id}")
-        print(f"     - Số phiếu tin cậy: {votes}")
-        print(f"     - Bình phương khoảng cách L2 nhỏ nhất: {min_d:.6f}")
-        print(f"     - Bình phương khoảng cách L2 trung bình: {avg_d:.6f}")
+    for rank, item in enumerate(ranked_tracks[:10], start=1):
+        print(f"[{rank:02d}] Tên bài hát: {item['song_id']}")
+        print(f"     - Điểm trọng số: {item['score']:.4f} (chuẩn hóa: {item['norm_score']:.4f}, khớp {item['matched_slices']}/{num_slices} lát)")
+        print(f"     - TB 3 lát cắt L2^2: {item['top3_mean_d2']:.6f} | Nhỏ nhất: {item['min_d2']:.6f}")
         print("-" * 75)
 
 if __name__ == '__main__':

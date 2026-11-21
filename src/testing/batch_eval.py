@@ -2,6 +2,7 @@ import os
 import sys
 import re
 import time
+import math
 import json
 from collections import defaultdict
 import torch
@@ -33,6 +34,7 @@ HOP_LENGTH = 512
 N_MELS = 128
 TOP_DB = 80.0
 K_SEARCH = 10
+SIGMA = 0.15
 
 INDEX_PATH = './database/music_database.index'
 MAPPING_PATH = './database/mapping.json'
@@ -70,13 +72,13 @@ def audio_slice_to_mel(y_slice: np.ndarray) -> np.ndarray:
     return np.expand_dims(mel_normalized, axis=0)
 
 def evaluate_single_file(audio_path, model, index, mapping, device):
-    """Suy luận trên 1 file âm thanh dài bằng Dense Sliding Window + Voting."""
+    """Suy luận trên 1 tệp âm thanh bằng cửa sổ trượt dày, khử trùng lặp lát cắt và bỏ phiếu trọng số hàm mũ."""
     y, _ = librosa.load(audio_path, sr=SAMPLE_RATE, mono=True)
     if len(y) < TARGET_SAMPLES:
         y = np.pad(y, (0, TARGET_SAMPLES - len(y)), mode='constant')
 
     num_slices = max(1, int((len(y) - TARGET_SAMPLES) // QUERY_HOP_SAMPLES) + 1)
-    track_scores = defaultdict(lambda: {'count': 0, 'min_dist': float('inf'), 'dist_sum': 0.0})
+    track_stats = defaultdict(lambda: {'score': 0.0, 'dists': []})
 
     with torch.no_grad():
         for i in range(num_slices):
@@ -92,23 +94,25 @@ def evaluate_single_file(audio_path, model, index, mapping, device):
             emb = model.forward_once(tensor_in).cpu().numpy().astype('float32')
             distances, indices = index.search(emb, K_SEARCH)
 
+            slice_best = {}
             for rank in range(K_SEARCH):
                 idx = indices[0][rank]
                 dist = float(distances[0][rank])
                 song_id = clean_track_name(mapping[idx])
+                if song_id not in slice_best or dist < slice_best[song_id]:
+                    slice_best[song_id] = dist
 
-                track_scores[song_id]['count'] += 1
-                track_scores[song_id]['dist_sum'] += dist
-                if dist < track_scores[song_id]['min_dist']:
-                    track_scores[song_id]['min_dist'] = dist
+            for song_id, best_d in slice_best.items():
+                track_stats[song_id]['score'] += math.exp(-best_d / SIGMA)
+                track_stats[song_id]['dists'].append(best_d)
 
     ranked = []
-    for song_id, data in track_scores.items():
-        avg_dist = data['dist_sum'] / data['count']
-        ranked.append((song_id, data['count'], data['min_dist'], avg_dist))
+    for song_id, data in track_stats.items():
+        dists_sorted = sorted(data['dists'])
+        top3_mean_d2 = float(np.mean(dists_sorted[:3]))
+        ranked.append((song_id, data['score'], top3_mean_d2, dists_sorted[0]))
 
-    # Sắp xếp theo số phiếu giảm dần, khoảng cách min tăng dần
-    ranked.sort(key=lambda x: (-x[1], x[2]))
+    ranked.sort(key=lambda x: (-x[1], x[2], x[3]))
     return [item[0] for item in ranked]
 
 def run_batch_evaluation(test_dir, output_csv="benchmark_results.csv"):
