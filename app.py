@@ -43,8 +43,9 @@ def load_system():
 
     # 1. Siamese Backbone (Metric Learning 128-d)
     siamese_model = SiameseNetwork(embedding_dim=128).to(device)
-    if os.path.exists(model_path):
-        siamese_model.load_state_dict(torch.load(model_path, map_location=device))
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(f"Không tìm thấy trọng số: {model_path}")
+    siamese_model.load_state_dict(torch.load(model_path, map_location=device))
     siamese_model.eval()
 
     # 2. Khởi tạo chính xác kiến trúc 102 lớp (Multi-Task Profiler)
