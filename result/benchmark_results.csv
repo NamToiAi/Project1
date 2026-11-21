@@ -1,97 +1,97 @@
 ﻿filename,ground_truth,predicted_top1,rank,is_top1,is_top3,is_top5,is_top10,reciprocal_rank,latency_sec
-noisy_eval_01__Enter_Pharloom.wav,01,01,1,1,1,1,1,1.0,2.862795352935791
-noisy_eval_alex-morgan-audio-library-591312.wav,alex-morgan-audio-library-591312,alex-morgan-audio-library-591312,1,1,1,1,1,1.0,0.7692444324493408
-noisy_eval_alex-morgan-instagram-reels-music-545488.wav,alex-morgan-instagram-reels-music-545488,alex-morgan-instagram-reels-music-545488,1,1,1,1,1,1.0,0.49154210090637207
-noisy_eval_alex-morgan-pop-shorts-591313.wav,alex-morgan-pop-shorts-591313,alex-morgan-pop-shorts-591313,1,1,1,1,1,1.0,0.7154257297515869
-noisy_eval_atlasaudio-spy-theme-617610.wav,atlasaudio-spy-theme-617610,atlasaudio-spy-theme-617610,1,1,1,1,1,1.0,0.9730930328369141
-noisy_eval_atlasaudio-study-music-602058.wav,atlasaudio-study-music-602058,atlasaudio-study-music-602058,1,1,1,1,1,1.0,0.8530631065368652
-noisy_eval_atlasaudio-suspense-613337.wav,atlasaudio-suspense-613337,atlasaudio-suspense-613337,1,1,1,1,1,1.0,1.0354061126708984
-noisy_eval_atlasaudio-vlog-backgrounds-617622.wav,atlasaudio-vlog-backgrounds-617622,atlasaudio-vlog-backgrounds-617622,1,1,1,1,1,1.0,1.2993440628051758
-noisy_eval_bombinsound-promo-advertising-music-version-7-down-under-588362.wav,bombinsound-promo-advertising-music-version-7-down-under-588362,bombinsound-promo-advertising-music-version-7-down-under-588362,1,1,1,1,1,1.0,0.5820214748382568
-noisy_eval_easy_eva-uplifting-friend_18sec-564000.wav,easy_eva-uplifting-friend_18sec-564000,easy_eva-uplifting-friend_18sec-564000,1,1,1,1,1,1.0,0.3798811435699463
-noisy_eval_echoes_of_lumen-cinematic-music-epic-dramatic-583422.wav,echoes_of_lumen-cinematic-music-epic-dramatic-583422,echoes_of_lumen-cinematic-music-epic-dramatic-583422,1,1,1,1,1,1.0,0.6389999389648438
-noisy_eval_glosspops34-sad-acoustic-guitar-605284.wav,glosspops34-sad-acoustic-guitar-605284,glosspops34-sad-acoustic-guitar-605284,1,1,1,1,1,1.0,0.5106978416442871
-noisy_eval_I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat__Lorien.wav,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,1,1,1,1,1,1.0,1.283080816268921
-noisy_eval_jonasblakewood-background-beat-logo-background-beat-logo-music-583360.wav,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,1,1,1,1,1,1.0,0.388002872467041
-noisy_eval_jonasblakewood-jingle-jingle-music-595506.wav,jonasblakewood-jingle-jingle-music-595506,jonasblakewood-jingle-jingle-music-595506,1,1,1,1,1,1.0,0.3361637592315674
-noisy_eval_jonasblakewood-love-song-love-song-music-580574.wav,jonasblakewood-love-song-love-song-music-580574,jonasblakewood-love-song-love-song-music-580574,1,1,1,1,1,1.0,0.7410435676574707
-noisy_eval_jonasblakewood-podcast-intro-podcast-intro-music-583377.wav,jonasblakewood-podcast-intro-podcast-intro-music-583377,jonasblakewood-podcast-intro-podcast-intro-music-583377,1,1,1,1,1,1.0,0.4558694362640381
-noisy_eval_jonasblakewood-product-reveal-product-reveal-music-562845.wav,jonasblakewood-product-reveal-product-reveal-music-562845,jonasblakewood-product-reveal-product-reveal-music-562845,1,1,1,1,1,1.0,0.4580221176147461
-noisy_eval_leberch-crime-piano-610572.wav,leberch-crime-piano-610572,leberch-crime-piano-610572,1,1,1,1,1,1.0,0.8311309814453125
-noisy_eval_Median_BandIt_True_Music.wav,Median BandIt True Music,Median BandIt True Music,1,1,1,1,1,1.0,1.0612428188323975
-noisy_eval_nastelbom-comedy-comedy-music-617004.wav,nastelbom-comedy-comedy-music-617004,nastelbom-comedy-comedy-music-617004,1,1,1,1,1,1.0,1.3847289085388184
-noisy_eval_nastelbom-no-copyright-music-617068.wav,nastelbom-no-copyright-music-617068,nastelbom-no-copyright-music-617068,1,1,1,1,1,1.0,1.2448782920837402
-noisy_eval_prettyjohn1-chillhop_16sec-595580.wav,prettyjohn1-chillhop_16sec-595580,nastelbom-no-copyright-music-617068,2,0,1,1,1,0.5,0.33251452445983887
-noisy_eval_prettyjohn1-lo-fi-relax-580025.wav,prettyjohn1-lo-fi-relax-580025,prettyjohn1-lo-fi-relax-580025,1,1,1,1,1,1.0,0.49504780769348145
-noisy_eval_prettyjohn1-vlog-intro-581167.wav,prettyjohn1-vlog-intro-581167,prettyjohn1-vlog-intro-581167,1,1,1,1,1,1.0,0.7474260330200195
-noisy_eval_shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820.wav,shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820,atlasaudio-suspense-613337,2,0,1,1,1,0.5,0.5843420028686523
-noisy_eval_sigmamusicart-sad-documentary-background-music-604193.wav,sigmamusicart-sad-documentary-background-music-604193,sigmamusicart-sad-documentary-background-music-604193,1,1,1,1,1,1.0,1.3568146228790283
-noisy_eval_tape-echo-exciting-forever_24sec-596044.wav,tape-echo-exciting-forever_24sec-596044,tape-echo-exciting-forever_24sec-596044,1,1,1,1,1,1.0,0.505098819732666
-noisy_eval_the_mountain-documentary-610132.wav,the_mountain-documentary-610132,the_mountain-documentary-610132,1,1,1,1,1,1.0,1.02125883102417
-noisy_eval_vibemode-background-background-music-miss-you_23sec-596680.wav,vibemode-background-background-music-miss-you_23sec-596680,Median BandIt True Music,2,0,1,1,1,0.5,0.49900293350219727
-noisy_eval_vibemode-event-golden-hour_30sec-581684.wav,vibemode-event-golden-hour_30sec-581684,vibemode-event-golden-hour_30sec-581684,1,1,1,1,1,1.0,0.7556893825531006
-noisy_eval_wavemaster-sad-piano-lost-love_30sec-198546.wav,wavemaster-sad-piano-lost-love_30sec-198546,leberch-crime-piano-610572,2,0,1,1,1,0.5,0.7240614891052246
-noisy_extreme_01__Enter_Pharloom.wav,01,jazz.00072,Not in results,0,0,0,0,0.0,0.7561197280883789
-noisy_extreme_alex-morgan-audio-library-591312.wav,alex-morgan-audio-library-591312,jazz.00097,Not in results,0,0,0,0,0.0,0.7420001029968262
-noisy_extreme_alex-morgan-instagram-reels-music-545488.wav,alex-morgan-instagram-reels-music-545488,classical.00010,45,0,0,0,0,0.022222222222222223,0.5438909530639648
-noisy_extreme_alex-morgan-pop-shorts-591313.wav,alex-morgan-pop-shorts-591313,hiphop.00094,Not in results,0,0,0,0,0.0,0.7098703384399414
-noisy_extreme_atlasaudio-spy-theme-617610.wav,atlasaudio-spy-theme-617610,jazz.00017,Not in results,0,0,0,0,0.0,1.181457757949829
-noisy_extreme_atlasaudio-study-music-602058.wav,atlasaudio-study-music-602058,jazz.00072,22,0,0,0,0,0.045454545454545456,0.9820716381072998
-noisy_extreme_atlasaudio-suspense-613337.wav,atlasaudio-suspense-613337,jazz.00097,6,0,0,0,1,0.16666666666666666,1.011230230331421
-noisy_extreme_atlasaudio-vlog-backgrounds-617622.wav,atlasaudio-vlog-backgrounds-617622,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,Not in results,0,0,0,0,0.0,0.7454979419708252
-noisy_extreme_bombinsound-promo-advertising-music-version-7-down-under-588362.wav,bombinsound-promo-advertising-music-version-7-down-under-588362,rock.00020,Not in results,0,0,0,0,0.0,0.5706298351287842
-noisy_extreme_easy_eva-uplifting-friend_18sec-564000.wav,easy_eva-uplifting-friend_18sec-564000,blues.00019,7,0,0,0,1,0.14285714285714285,0.3899998664855957
-noisy_extreme_echoes_of_lumen-cinematic-music-epic-dramatic-583422.wav,echoes_of_lumen-cinematic-music-epic-dramatic-583422,metal.00009,Not in results,0,0,0,0,0.0,0.5646889209747314
-noisy_extreme_glosspops34-sad-acoustic-guitar-605284.wav,glosspops34-sad-acoustic-guitar-605284,atlasaudio-study-music-602058,Not in results,0,0,0,0,0.0,0.4905128479003906
-noisy_extreme_I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat__Lorien.wav,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,1,1,1,1,1,1.0,1.1241247653961182
-noisy_extreme_jonasblakewood-background-beat-logo-background-beat-logo-music-583360.wav,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,atlasaudio-study-music-602058,24,0,0,0,0,0.041666666666666664,0.3939988613128662
-noisy_extreme_jonasblakewood-jingle-jingle-music-595506.wav,jonasblakewood-jingle-jingle-music-595506,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,Not in results,0,0,0,0,0.0,0.3430008888244629
-noisy_extreme_jonasblakewood-love-song-love-song-music-580574.wav,jonasblakewood-love-song-love-song-music-580574,blues.00047,15,0,0,0,0,0.06666666666666667,0.7489991188049316
-noisy_extreme_jonasblakewood-podcast-intro-podcast-intro-music-583377.wav,jonasblakewood-podcast-intro-podcast-intro-music-583377,blues.00099,Not in results,0,0,0,0,0.0,0.46200013160705566
-noisy_extreme_jonasblakewood-product-reveal-product-reveal-music-562845.wav,jonasblakewood-product-reveal-product-reveal-music-562845,metal.00075,Not in results,0,0,0,0,0.0,0.4659998416900635
-noisy_extreme_leberch-crime-piano-610572.wav,leberch-crime-piano-610572,classical.00092,31,0,0,0,0,0.03225806451612903,0.7732577323913574
-noisy_extreme_Median_BandIt_True_Music.wav,Median BandIt True Music,jazz.00046,7,0,0,0,1,0.14285714285714285,0.8831262588500977
-noisy_extreme_nastelbom-comedy-comedy-music-617004.wav,nastelbom-comedy-comedy-music-617004,atlasaudio-suspense-613337,11,0,0,0,0,0.09090909090909091,0.8013520240783691
-noisy_extreme_nastelbom-no-copyright-music-617068.wav,nastelbom-no-copyright-music-617068,blues.00020,7,0,0,0,1,0.14285714285714285,0.9040594100952148
-noisy_extreme_prettyjohn1-chillhop_16sec-595580.wav,prettyjohn1-chillhop_16sec-595580,metal.00009,Not in results,0,0,0,0,0.0,0.33783984184265137
-noisy_extreme_prettyjohn1-lo-fi-relax-580025.wav,prettyjohn1-lo-fi-relax-580025,blues.00028,Not in results,0,0,0,0,0.0,0.6203484535217285
-noisy_extreme_prettyjohn1-vlog-intro-581167.wav,prettyjohn1-vlog-intro-581167,Median BandIt True Music,Not in results,0,0,0,0,0.0,0.939453125
-noisy_extreme_shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820.wav,shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820,blues.00020,79,0,0,0,0,0.012658227848101266,0.6559925079345703
-noisy_extreme_sigmamusicart-sad-documentary-background-music-604193.wav,sigmamusicart-sad-documentary-background-music-604193,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,162,0,0,0,0,0.006172839506172839,1.2875347137451172
-noisy_extreme_tape-echo-exciting-forever_24sec-596044.wav,tape-echo-exciting-forever_24sec-596044,blues.00049,Not in results,0,0,0,0,0.0,0.5939993858337402
-noisy_extreme_the_mountain-documentary-610132.wav,the_mountain-documentary-610132,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,3,0,1,1,1,0.3333333333333333,1.0240004062652588
-noisy_extreme_vibemode-background-background-music-miss-you_23sec-596680.wav,vibemode-background-background-music-miss-you_23sec-596680,Median BandIt True Music,8,0,0,0,1,0.125,0.5195155143737793
-noisy_extreme_vibemode-event-golden-hour_30sec-581684.wav,vibemode-event-golden-hour_30sec-581684,blues.00028,Not in results,0,0,0,0,0.0,0.7851498126983643
-noisy_extreme_wavemaster-sad-piano-lost-love_30sec-198546.wav,wavemaster-sad-piano-lost-love_30sec-198546,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,Not in results,0,0,0,0,0.0,0.7515213489532471
-noisy_hard_01__Enter_Pharloom.wav,01,01,1,1,1,1,1,1.0,1.3387730121612549
-noisy_hard_alex-morgan-audio-library-591312.wav,alex-morgan-audio-library-591312,alex-morgan-audio-library-591312,1,1,1,1,1,1.0,0.7891998291015625
-noisy_hard_alex-morgan-instagram-reels-music-545488.wav,alex-morgan-instagram-reels-music-545488,alex-morgan-instagram-reels-music-545488,1,1,1,1,1,1.0,0.6106958389282227
-noisy_hard_alex-morgan-pop-shorts-591313.wav,alex-morgan-pop-shorts-591313,alex-morgan-pop-shorts-591313,1,1,1,1,1,1.0,0.7711915969848633
-noisy_hard_atlasaudio-spy-theme-617610.wav,atlasaudio-spy-theme-617610,atlasaudio-spy-theme-617610,1,1,1,1,1,1.0,1.308140516281128
-noisy_hard_atlasaudio-study-music-602058.wav,atlasaudio-study-music-602058,atlasaudio-suspense-613337,2,0,1,1,1,0.5,1.2884273529052734
-noisy_hard_atlasaudio-suspense-613337.wav,atlasaudio-suspense-613337,atlasaudio-suspense-613337,1,1,1,1,1,1.0,1.1507983207702637
-noisy_hard_atlasaudio-vlog-backgrounds-617622.wav,atlasaudio-vlog-backgrounds-617622,atlasaudio-vlog-backgrounds-617622,1,1,1,1,1,1.0,1.1336312294006348
-noisy_hard_bombinsound-promo-advertising-music-version-7-down-under-588362.wav,bombinsound-promo-advertising-music-version-7-down-under-588362,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,2,0,1,1,1,0.5,0.6011109352111816
-noisy_hard_easy_eva-uplifting-friend_18sec-564000.wav,easy_eva-uplifting-friend_18sec-564000,easy_eva-uplifting-friend_18sec-564000,1,1,1,1,1,1.0,0.3990457057952881
-noisy_hard_echoes_of_lumen-cinematic-music-epic-dramatic-583422.wav,echoes_of_lumen-cinematic-music-epic-dramatic-583422,hiphop.00002,2,0,1,1,1,0.5,0.5590884685516357
-noisy_hard_glosspops34-sad-acoustic-guitar-605284.wav,glosspops34-sad-acoustic-guitar-605284,atlasaudio-suspense-613337,25,0,0,0,0,0.04,0.51999831199646
-noisy_hard_I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat__Lorien.wav,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat,1,1,1,1,1,1.0,0.8090031147003174
-noisy_hard_jonasblakewood-background-beat-logo-background-beat-logo-music-583360.wav,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,hiphop.00002,6,0,0,0,1,0.16666666666666666,0.43930888175964355
-noisy_hard_jonasblakewood-jingle-jingle-music-595506.wav,jonasblakewood-jingle-jingle-music-595506,jonasblakewood-jingle-jingle-music-595506,1,1,1,1,1,1.0,0.33492588996887207
-noisy_hard_jonasblakewood-love-song-love-song-music-580574.wav,jonasblakewood-love-song-love-song-music-580574,jonasblakewood-love-song-love-song-music-580574,1,1,1,1,1,1.0,0.7236096858978271
-noisy_hard_jonasblakewood-podcast-intro-podcast-intro-music-583377.wav,jonasblakewood-podcast-intro-podcast-intro-music-583377,jonasblakewood-podcast-intro-podcast-intro-music-583377,1,1,1,1,1,1.0,0.48099541664123535
-noisy_hard_jonasblakewood-product-reveal-product-reveal-music-562845.wav,jonasblakewood-product-reveal-product-reveal-music-562845,atlasaudio-suspense-613337,2,0,1,1,1,0.5,0.4832313060760498
-noisy_hard_leberch-crime-piano-610572.wav,leberch-crime-piano-610572,leberch-crime-piano-610572,1,1,1,1,1,1.0,1.113060712814331
-noisy_hard_Median_BandIt_True_Music.wav,Median BandIt True Music,Median BandIt True Music,1,1,1,1,1,1.0,1.00689697265625
-noisy_hard_nastelbom-comedy-comedy-music-617004.wav,nastelbom-comedy-comedy-music-617004,nastelbom-comedy-comedy-music-617004,1,1,1,1,1,1.0,1.17387056350708
-noisy_hard_nastelbom-no-copyright-music-617068.wav,nastelbom-no-copyright-music-617068,nastelbom-no-copyright-music-617068,1,1,1,1,1,1.0,1.427666187286377
-noisy_hard_prettyjohn1-chillhop_16sec-595580.wav,prettyjohn1-chillhop_16sec-595580,nastelbom-no-copyright-music-617068,2,0,1,1,1,0.5,0.3666408061981201
-noisy_hard_prettyjohn1-lo-fi-relax-580025.wav,prettyjohn1-lo-fi-relax-580025,atlasaudio-suspense-613337,2,0,1,1,1,0.5,0.5566039085388184
-noisy_hard_prettyjohn1-vlog-intro-581167.wav,prettyjohn1-vlog-intro-581167,prettyjohn1-vlog-intro-581167,1,1,1,1,1,1.0,0.6981728076934814
-noisy_hard_shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820.wav,shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820,atlasaudio-suspense-613337,2,0,1,1,1,0.5,0.5830419063568115
-noisy_hard_sigmamusicart-sad-documentary-background-music-604193.wav,sigmamusicart-sad-documentary-background-music-604193,sigmamusicart-sad-documentary-background-music-604193,1,1,1,1,1,1.0,1.5294668674468994
-noisy_hard_tape-echo-exciting-forever_24sec-596044.wav,tape-echo-exciting-forever_24sec-596044,atlasaudio-suspense-613337,2,0,1,1,1,0.5,0.5380344390869141
-noisy_hard_the_mountain-documentary-610132.wav,the_mountain-documentary-610132,Median BandIt True Music,2,0,1,1,1,0.5,1.3571040630340576
-noisy_hard_vibemode-background-background-music-miss-you_23sec-596680.wav,vibemode-background-background-music-miss-you_23sec-596680,Median BandIt True Music,11,0,0,0,0,0.09090909090909091,0.4949979782104492
-noisy_hard_vibemode-event-golden-hour_30sec-581684.wav,vibemode-event-golden-hour_30sec-581684,vibemode-event-golden-hour_30sec-581684,1,1,1,1,1,1.0,0.8260006904602051
-noisy_hard_wavemaster-sad-piano-lost-love_30sec-198546.wav,wavemaster-sad-piano-lost-love_30sec-198546,leberch-crime-piano-610572,3,0,1,1,1,0.3333333333333333,1.2855751514434814
+noisy_eval_01__Enter_Pharloom.wav,01. Enter Pharloom,01. Enter Pharloom,1,1,1,1,1,1.0,3.4132306575775146
+noisy_eval_alex-morgan-audio-library-591312.wav,alex-morgan-audio-library-591312,alex-morgan-audio-library-591312,1,1,1,1,1,1.0,0.8492724895477295
+noisy_eval_alex-morgan-instagram-reels-music-545488.wav,alex-morgan-instagram-reels-music-545488,alex-morgan-instagram-reels-music-545488,1,1,1,1,1,1.0,0.5232799053192139
+noisy_eval_alex-morgan-pop-shorts-591313.wav,alex-morgan-pop-shorts-591313,alex-morgan-pop-shorts-591313,1,1,1,1,1,1.0,0.7528557777404785
+noisy_eval_atlasaudio-spy-theme-617610.wav,atlasaudio-spy-theme-617610,atlasaudio-spy-theme-617610,1,1,1,1,1,1.0,1.048656940460205
+noisy_eval_atlasaudio-study-music-602058.wav,atlasaudio-study-music-602058,atlasaudio-study-music-602058,1,1,1,1,1,1.0,0.8540163040161133
+noisy_eval_atlasaudio-suspense-613337.wav,atlasaudio-suspense-613337,atlasaudio-suspense-613337,1,1,1,1,1,1.0,1.0857501029968262
+noisy_eval_atlasaudio-vlog-backgrounds-617622.wav,atlasaudio-vlog-backgrounds-617622,atlasaudio-vlog-backgrounds-617622,1,1,1,1,1,1.0,1.361485242843628
+noisy_eval_bombinsound-promo-advertising-music-version-7-down-under-588362.wav,bombinsound-promo-advertising-music-version-7-down-under-588362,bombinsound-promo-advertising-music-version-7-down-under-588362,1,1,1,1,1,1.0,0.6185436248779297
+noisy_eval_easy_eva-uplifting-friend_18sec-564000.wav,easy_eva-uplifting-friend_18sec-564000,easy_eva-uplifting-friend_18sec-564000,1,1,1,1,1,1.0,0.4142873287200928
+noisy_eval_echoes_of_lumen-cinematic-music-epic-dramatic-583422.wav,echoes_of_lumen-cinematic-music-epic-dramatic-583422,echoes_of_lumen-cinematic-music-epic-dramatic-583422,1,1,1,1,1,1.0,0.5812022686004639
+noisy_eval_glosspops34-sad-acoustic-guitar-605284.wav,glosspops34-sad-acoustic-guitar-605284,glosspops34-sad-acoustic-guitar-605284,1,1,1,1,1,1.0,0.7079133987426758
+noisy_eval_I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat__Lorien.wav,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,1,1,1,1,1,1.0,1.226980209350586
+noisy_eval_jonasblakewood-background-beat-logo-background-beat-logo-music-583360.wav,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,1,1,1,1,1,1.0,0.4181954860687256
+noisy_eval_jonasblakewood-jingle-jingle-music-595506.wav,jonasblakewood-jingle-jingle-music-595506,jonasblakewood-jingle-jingle-music-595506,1,1,1,1,1,1.0,0.3595082759857178
+noisy_eval_jonasblakewood-love-song-love-song-music-580574.wav,jonasblakewood-love-song-love-song-music-580574,jonasblakewood-love-song-love-song-music-580574,1,1,1,1,1,1.0,0.7490651607513428
+noisy_eval_jonasblakewood-podcast-intro-podcast-intro-music-583377.wav,jonasblakewood-podcast-intro-podcast-intro-music-583377,Tick-tock,2,0,1,1,1,0.5,0.49404430389404297
+noisy_eval_jonasblakewood-product-reveal-product-reveal-music-562845.wav,jonasblakewood-product-reveal-product-reveal-music-562845,jonasblakewood-product-reveal-product-reveal-music-562845,1,1,1,1,1,1.0,0.5003252029418945
+noisy_eval_leberch-crime-piano-610572.wav,leberch-crime-piano-610572,leberch-crime-piano-610572,1,1,1,1,1,1.0,0.8636734485626221
+noisy_eval_Median_BandIt_True_Music.wav,Median BandIt True Music,Median BandIt True Music,1,1,1,1,1,1.0,1.136890172958374
+noisy_eval_nastelbom-comedy-comedy-music-617004.wav,nastelbom-comedy-comedy-music-617004,nastelbom-comedy-comedy-music-617004,1,1,1,1,1,1.0,1.4280140399932861
+noisy_eval_nastelbom-no-copyright-music-617068.wav,nastelbom-no-copyright-music-617068,nastelbom-no-copyright-music-617068,1,1,1,1,1,1.0,1.194779634475708
+noisy_eval_prettyjohn1-chillhop_16sec-595580.wav,prettyjohn1-chillhop_16sec-595580,prettysleepy-drum-solo-by-prettysleepy-art-10664,3,0,1,1,1,0.3333333333333333,0.354886531829834
+noisy_eval_prettyjohn1-lo-fi-relax-580025.wav,prettyjohn1-lo-fi-relax-580025,prettyjohn1-lo-fi-relax-580025,1,1,1,1,1,1.0,0.518690824508667
+noisy_eval_prettyjohn1-vlog-intro-581167.wav,prettyjohn1-vlog-intro-581167,prettyjohn1-vlog-intro-581167,1,1,1,1,1,1.0,0.7458300590515137
+noisy_eval_shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820.wav,shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820,atlasaudio-suspense-613337,2,0,1,1,1,0.5,0.6087291240692139
+noisy_eval_sigmamusicart-sad-documentary-background-music-604193.wav,sigmamusicart-sad-documentary-background-music-604193,sigmamusicart-sad-documentary-background-music-604193,1,1,1,1,1,1.0,1.4286890029907227
+noisy_eval_tape-echo-exciting-forever_24sec-596044.wav,tape-echo-exciting-forever_24sec-596044,tape-echo-exciting-forever_24sec-596044,1,1,1,1,1,1.0,0.6573059558868408
+noisy_eval_the_mountain-documentary-610132.wav,the_mountain-documentary-610132,the_mountain-documentary-610132,1,1,1,1,1,1.0,1.1027905941009521
+noisy_eval_vibemode-background-background-music-miss-you_23sec-596680.wav,vibemode-background-background-music-miss-you_23sec-596680,Median BandIt True Music,2,0,1,1,1,0.5,0.5448482036590576
+noisy_eval_vibemode-event-golden-hour_30sec-581684.wav,vibemode-event-golden-hour_30sec-581684,vibemode-event-golden-hour_30sec-581684,1,1,1,1,1,1.0,0.7782535552978516
+noisy_eval_wavemaster-sad-piano-lost-love_30sec-198546.wav,wavemaster-sad-piano-lost-love_30sec-198546,wavemaster-sad-piano-lost-love_30sec-198546,1,1,1,1,1,1.0,0.7780609130859375
+noisy_extreme_01__Enter_Pharloom.wav,01. Enter Pharloom,Someone Like You,Not in results,0,0,0,0,0.0,0.8011074066162109
+noisy_extreme_alex-morgan-audio-library-591312.wav,alex-morgan-audio-library-591312,Tick-tock,Not in results,0,0,0,0,0.0,0.9725799560546875
+noisy_extreme_alex-morgan-instagram-reels-music-545488.wav,alex-morgan-instagram-reels-music-545488,Someone Like You,44,0,0,0,0,0.022727272727272728,0.5262894630432129
+noisy_extreme_alex-morgan-pop-shorts-591313.wav,alex-morgan-pop-shorts-591313,hiphop.00094,Not in results,0,0,0,0,0.0,0.7666327953338623
+noisy_extreme_atlasaudio-spy-theme-617610.wav,atlasaudio-spy-theme-617610,jazz.00017,Not in results,0,0,0,0,0.0,1.2669038772583008
+noisy_extreme_atlasaudio-study-music-602058.wav,atlasaudio-study-music-602058,Someone Like You,43,0,0,0,0,0.023255813953488372,1.081465482711792
+noisy_extreme_atlasaudio-suspense-613337.wav,atlasaudio-suspense-613337,jazz.00097,8,0,0,0,1,0.125,1.0497937202453613
+noisy_extreme_atlasaudio-vlog-backgrounds-617622.wav,atlasaudio-vlog-backgrounds-617622,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,Not in results,0,0,0,0,0.0,0.7614057064056396
+noisy_extreme_bombinsound-promo-advertising-music-version-7-down-under-588362.wav,bombinsound-promo-advertising-music-version-7-down-under-588362,rock.00020,Not in results,0,0,0,0,0.0,0.63315749168396
+noisy_extreme_easy_eva-uplifting-friend_18sec-564000.wav,easy_eva-uplifting-friend_18sec-564000,blues.00019,11,0,0,0,0,0.09090909090909091,0.4155418872833252
+noisy_extreme_echoes_of_lumen-cinematic-music-epic-dramatic-583422.wav,echoes_of_lumen-cinematic-music-epic-dramatic-583422,Someone Like You,Not in results,0,0,0,0,0.0,0.5804855823516846
+noisy_extreme_glosspops34-sad-acoustic-guitar-605284.wav,glosspops34-sad-acoustic-guitar-605284,Tick-tock,Not in results,0,0,0,0,0.0,0.5308747291564941
+noisy_extreme_I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat__Lorien.wav,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,Someone Like You,2,0,1,1,1,0.5,1.2085528373718262
+noisy_extreme_jonasblakewood-background-beat-logo-background-beat-logo-music-583360.wav,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,25,0,0,0,0,0.04,0.45587658882141113
+noisy_extreme_jonasblakewood-jingle-jingle-music-595506.wav,jonasblakewood-jingle-jingle-music-595506,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,Not in results,0,0,0,0,0.0,0.37613725662231445
+noisy_extreme_jonasblakewood-love-song-love-song-music-580574.wav,jonasblakewood-love-song-love-song-music-580574,blues.00047,38,0,0,0,0,0.02631578947368421,0.756080150604248
+noisy_extreme_jonasblakewood-podcast-intro-podcast-intro-music-583377.wav,jonasblakewood-podcast-intro-podcast-intro-music-583377,Classicals.de - Beethoven - Symphony No. 5 - I. Allegro con brio - Op. 67,Not in results,0,0,0,0,0.0,0.5068423748016357
+noisy_extreme_jonasblakewood-product-reveal-product-reveal-music-562845.wav,jonasblakewood-product-reveal-product-reveal-music-562845,metal.00075,Not in results,0,0,0,0,0.0,0.51051926612854
+noisy_extreme_leberch-crime-piano-610572.wav,leberch-crime-piano-610572,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,Not in results,0,0,0,0,0.0,0.7911248207092285
+noisy_extreme_Median_BandIt_True_Music.wav,Median BandIt True Music,jazz.00046,9,0,0,0,1,0.1111111111111111,0.9166173934936523
+noisy_extreme_nastelbom-comedy-comedy-music-617004.wav,nastelbom-comedy-comedy-music-617004,atlasaudio-suspense-613337,17,0,0,0,0,0.058823529411764705,0.8424696922302246
+noisy_extreme_nastelbom-no-copyright-music-617068.wav,nastelbom-no-copyright-music-617068,blues.00020,8,0,0,0,1,0.125,0.9255943298339844
+noisy_extreme_prettyjohn1-chillhop_16sec-595580.wav,prettyjohn1-chillhop_16sec-595580,Someone Like You,Not in results,0,0,0,0,0.0,0.36212658882141113
+noisy_extreme_prettyjohn1-lo-fi-relax-580025.wav,prettyjohn1-lo-fi-relax-580025,blues.00028,Not in results,0,0,0,0,0.0,0.5515894889831543
+noisy_extreme_prettyjohn1-vlog-intro-581167.wav,prettyjohn1-vlog-intro-581167,Median BandIt True Music,Not in results,0,0,0,0,0.0,0.7277443408966064
+noisy_extreme_shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820.wav,shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820,blues.00020,Not in results,0,0,0,0,0.0,0.6332662105560303
+noisy_extreme_sigmamusicart-sad-documentary-background-music-604193.wav,sigmamusicart-sad-documentary-background-music-604193,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,154,0,0,0,0,0.006493506493506494,1.435262680053711
+noisy_extreme_tape-echo-exciting-forever_24sec-596044.wav,tape-echo-exciting-forever_24sec-596044,blues.00049,Not in results,0,0,0,0,0.0,0.5696120262145996
+noisy_extreme_the_mountain-documentary-610132.wav,the_mountain-documentary-610132,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,4,0,0,1,1,0.25,0.9950816631317139
+noisy_extreme_vibemode-background-background-music-miss-you_23sec-596680.wav,vibemode-background-background-music-miss-you_23sec-596680,easy_eva-uplifting-friend_18sec-564000,10,0,0,0,1,0.1,0.5253429412841797
+noisy_extreme_vibemode-event-golden-hour_30sec-581684.wav,vibemode-event-golden-hour_30sec-581684,blues.00028,Not in results,0,0,0,0,0.0,0.7684075832366943
+noisy_extreme_wavemaster-sad-piano-lost-love_30sec-198546.wav,wavemaster-sad-piano-lost-love_30sec-198546,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,Not in results,0,0,0,0,0.0,0.747450590133667
+noisy_hard_01__Enter_Pharloom.wav,01. Enter Pharloom,01. Enter Pharloom,1,1,1,1,1,1.0,1.3912017345428467
+noisy_hard_alex-morgan-audio-library-591312.wav,alex-morgan-audio-library-591312,alex-morgan-audio-library-591312,1,1,1,1,1,1.0,0.8043920993804932
+noisy_hard_alex-morgan-instagram-reels-music-545488.wav,alex-morgan-instagram-reels-music-545488,ブルーアーカイブ Blue Archive OST 180.彩りキャンバス ive aLIVE Event Music,2,0,1,1,1,0.5,0.5653729438781738
+noisy_hard_alex-morgan-pop-shorts-591313.wav,alex-morgan-pop-shorts-591313,alex-morgan-pop-shorts-591313,1,1,1,1,1,1.0,0.7742249965667725
+noisy_hard_atlasaudio-spy-theme-617610.wav,atlasaudio-spy-theme-617610,atlasaudio-spy-theme-617610,1,1,1,1,1,1.0,1.3832037448883057
+noisy_hard_atlasaudio-study-music-602058.wav,atlasaudio-study-music-602058,atlasaudio-suspense-613337,3,0,1,1,1,0.3333333333333333,1.2949471473693848
+noisy_hard_atlasaudio-suspense-613337.wav,atlasaudio-suspense-613337,atlasaudio-suspense-613337,1,1,1,1,1,1.0,1.1506600379943848
+noisy_hard_atlasaudio-vlog-backgrounds-617622.wav,atlasaudio-vlog-backgrounds-617622,carl-orff-o-fortuna-carmina-burana,2,0,1,1,1,0.5,1.136368751525879
+noisy_hard_bombinsound-promo-advertising-music-version-7-down-under-588362.wav,bombinsound-promo-advertising-music-version-7-down-under-588362,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,2,0,1,1,1,0.5,0.6192615032196045
+noisy_hard_easy_eva-uplifting-friend_18sec-564000.wav,easy_eva-uplifting-friend_18sec-564000,easy_eva-uplifting-friend_18sec-564000,1,1,1,1,1,1.0,0.41103100776672363
+noisy_hard_echoes_of_lumen-cinematic-music-epic-dramatic-583422.wav,echoes_of_lumen-cinematic-music-epic-dramatic-583422,hiphop.00002,2,0,1,1,1,0.5,0.6045334339141846
+noisy_hard_glosspops34-sad-acoustic-guitar-605284.wav,glosspops34-sad-acoustic-guitar-605284,atlasaudio-suspense-613337,48,0,0,0,0,0.020833333333333332,0.5293593406677246
+noisy_hard_I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat__Lorien.wav,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,1,1,1,1,1,1.0,0.8570578098297119
+noisy_hard_jonasblakewood-background-beat-logo-background-beat-logo-music-583360.wav,jonasblakewood-background-beat-logo-background-beat-logo-music-583360,hiphop.00002,5,0,0,1,1,0.2,0.4319148063659668
+noisy_hard_jonasblakewood-jingle-jingle-music-595506.wav,jonasblakewood-jingle-jingle-music-595506,jonasblakewood-jingle-jingle-music-595506,1,1,1,1,1,1.0,0.36174917221069336
+noisy_hard_jonasblakewood-love-song-love-song-music-580574.wav,jonasblakewood-love-song-love-song-music-580574,jonasblakewood-love-song-love-song-music-580574,1,1,1,1,1,1.0,0.9683632850646973
+noisy_hard_jonasblakewood-podcast-intro-podcast-intro-music-583377.wav,jonasblakewood-podcast-intro-podcast-intro-music-583377,jonasblakewood-podcast-intro-podcast-intro-music-583377,1,1,1,1,1,1.0,0.5028443336486816
+noisy_hard_jonasblakewood-product-reveal-product-reveal-music-562845.wav,jonasblakewood-product-reveal-product-reveal-music-562845,atlasaudio-suspense-613337,3,0,1,1,1,0.3333333333333333,0.49461865425109863
+noisy_hard_leberch-crime-piano-610572.wav,leberch-crime-piano-610572,leberch-crime-piano-610572,1,1,1,1,1,1.0,1.1454706192016602
+noisy_hard_Median_BandIt_True_Music.wav,Median BandIt True Music,Median BandIt True Music,1,1,1,1,1,1.0,1.013350486755371
+noisy_hard_nastelbom-comedy-comedy-music-617004.wav,nastelbom-comedy-comedy-music-617004,nastelbom-comedy-comedy-music-617004,1,1,1,1,1,1.0,1.2420361042022705
+noisy_hard_nastelbom-no-copyright-music-617068.wav,nastelbom-no-copyright-music-617068,nastelbom-no-copyright-music-617068,1,1,1,1,1,1.0,1.5438439846038818
+noisy_hard_prettyjohn1-chillhop_16sec-595580.wav,prettyjohn1-chillhop_16sec-595580,prettysleepy-drum-solo-by-prettysleepy-art-10664,3,0,1,1,1,0.3333333333333333,0.36504626274108887
+noisy_hard_prettyjohn1-lo-fi-relax-580025.wav,prettyjohn1-lo-fi-relax-580025,"Classicals.de - Bach - Cello Suite No.1 in G major, BWV 1007 - I. Prelude",2,0,1,1,1,0.5,0.5182986259460449
+noisy_hard_prettyjohn1-vlog-intro-581167.wav,prettyjohn1-vlog-intro-581167,prettyjohn1-vlog-intro-581167,1,1,1,1,1,1.0,0.7601337432861328
+noisy_hard_shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820.wav,shorts_by_pazuzustudio-funeral-drone-piano-dark-sad-background-517820,atlasaudio-suspense-613337,4,0,0,1,1,0.25,0.6251862049102783
+noisy_hard_sigmamusicart-sad-documentary-background-music-604193.wav,sigmamusicart-sad-documentary-background-music-604193,sigmamusicart-sad-documentary-background-music-604193,1,1,1,1,1,1.0,1.5888092517852783
+noisy_hard_tape-echo-exciting-forever_24sec-596044.wav,tape-echo-exciting-forever_24sec-596044,atlasaudio-suspense-613337,2,0,1,1,1,0.5,0.5673437118530273
+noisy_hard_the_mountain-documentary-610132.wav,the_mountain-documentary-610132,I_Really_Want_To_Stay_At_Your_House_-_Samuel_Kim_feat._Lorien,3,0,1,1,1,0.3333333333333333,1.4455351829528809
+noisy_hard_vibemode-background-background-music-miss-you_23sec-596680.wav,vibemode-background-background-music-miss-you_23sec-596680,Median BandIt True Music,10,0,0,0,1,0.1,0.5271453857421875
+noisy_hard_vibemode-event-golden-hour_30sec-581684.wav,vibemode-event-golden-hour_30sec-581684,vibemode-event-golden-hour_30sec-581684,1,1,1,1,1,1.0,0.7719364166259766
+noisy_hard_wavemaster-sad-piano-lost-love_30sec-198546.wav,wavemaster-sad-piano-lost-love_30sec-198546,leberch-crime-piano-610572,4,0,0,1,1,0.25,0.7828950881958008
