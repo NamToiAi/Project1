@@ -139,7 +139,7 @@ Mỗi mẫu huấn luyện là một bộ ba $(\mathbf{x}_a, \mathbf{x}_p, \math
 
 - **Nguồn dữ liệu**: $1.000$ bài nhạc `GTZAN` và $2.000$ tệp tạp âm `ESC-50`.
 - **Tổng số mẫu sinh ra**: $N = 13.903$ cặp lát cắt $5{,}0\text{ giây}$ (gồm $10.980$ mẫu tốc độ gốc $1{,}0\times$ và $2.923$ mẫu nhân bản tốc độ).
-- **Phân tách huấn luyện và kiểm định**: Tỷ lệ $80/20$ bằng hàm `random_split` trên danh sách lát cắt, thu được $11.122$ mẫu huấn luyện ($347$ lô với kích thước lô $B = 32$ và `drop_last=True`) cùng $2.781$ mẫu kiểm định ($87$ lô). Vì các lát cắt của cùng một bài gối nhau $50\%$, tập kiểm định này đánh giá năng lực kháng nhiễu trên cùng kho nhạc, còn đánh giá tổng quát độc lập được thực hiện riêng qua tập $96$ mẫu kiểm thử ở Nhật ký 7.
+- **Phân tách huấn luyện và kiểm định**: Tỷ lệ $80/20$ bằng hàm `random_split` trên danh sách lát cắt, thu được $11.122$ mẫu huấn luyện ($347$ lô với kích thước lô $B = 32$ và `drop_last=True`) cùng $2.781$ mẫu kiểm định ($87$ lô). Vì các lát cắt của cùng một bài gối nhau $50\%$, tập kiểm định này đánh giá năng lực kháng nhiễu trên cùng kho nhạc, còn đánh giá tổng quát độc lập được thực hiện riêng qua tập $155$ mẫu kiểm thử ($150$ mẫu trong kho và $5$ mẫu ngoài kho) ở Nhật ký 7.
 - **Siêu tham số tối ưu**: Bộ tối ưu `AdamW`, tốc độ học $10^{-4}$, hệ số suy giảm trọng số $10^{-5}$, $35$ vòng lặp trên GPU `Tesla T4`. Mô hình đạt độ lỗi kiểm định thấp nhất $0{,}0803$ tại vòng thứ $34$.
 
 ---
@@ -212,25 +212,33 @@ Hệ thống lưu trữ toàn bộ vector $128$ chiều trong cấu trúc `faiss
 Về mật độ lập chỉ mục hiện tại:
 
 - Kho nhạc gốc `GTZAN` (`step3_build_faiss.py`): lập chỉ mục từ các lát cắt có bước nhảy $2{,}5\text{ giây}$ (kèm $30\%$ bản nhân bản tốc độ).
-- Các bản nhạc nạp bổ sung (`add_tracks.py`): lập chỉ mục với bước nhảy dày $1{,}0\text{ giây}$ để triệt tiêu độ lệch pha thời gian xuống tối đa $0{,}5\text{ giây}$.
+- Các bản nhạc nạp bổ sung (add_tracks.py): lập chỉ mục với bước nhảy dày $1{,}0\text{ giây}$ để thu hẹp độ lệch pha tối đa xuống $0{,}5\text{ giây}$, kèm cơ chế chặn nạp trùng theo mã bài hát chuẩn hóa và chế độ dọn trùng --dedup khôi phục vector từ IndexFlatL2, duy trì kho sạch gồm $1.049$ bài hát duy nhất ($19.306$ vector).
 
-### 6.2. Truy vấn cửa sổ trượt dày, bỏ phiếu trọng số hàm mũ và phân định hai tầng
+### 6.2. Truy vấn cửa sổ trượt dày, đồng bộ độ lệch thời gian và xác thực ba tầng
 
-Với bản nhạc truy vấn dài $T_{\text{clip}}$ giây, hệ thống trích xuất $U = \max\big(1, \lfloor (T_{\text{clip}} - 5{,}0) / 1{,}0 \rfloor + 1\big)$ lát cắt $5{,}0\text{ giây}$ bước nhảy $1{,}0\text{ giây}$, suy luận vector $\mathbf{e}_u$ và truy vấn $K = 10$ láng giềng gần nhất trong `FAISS`. Toàn bộ ba kịch bản (`step4_inference.py`, `batch_eval.py`, `app.py`) sử dụng đồng nhất thuật toán tổng hợp sau:
+Với bản nhạc truy vấn dài $T_{\text{clip}}$ giây, hệ thống trích xuất $U = \max\big(1, \lfloor (T_{\text{clip}} - 5{,}0) / 1{,}0 \rfloor + 1\big)$ lát cắt $5{,}0\text{ giây}$ tại các mốc $t_u = u \cdot 1{,}0\text{ giây}$, suy luận vector $\mathbf{e}_u$ và truy vấn $K = 10$ láng giềng gần nhất trong `FAISS`. Toàn bộ ba kịch bản (`step4_inference.py`, `batch_eval.py`, `app.py`) sử dụng đồng nhất thuật toán tổng hợp sau:
 
-1. **Khử trùng lặp theo từng lát cắt**: Trong $K = 10$ láng giềng ở lát cắt thứ $u$, mỗi bài hát $s$ chỉ giữ lại duy nhất bình phương khoảng cách nhỏ nhất $d_{u, s}^2$, nhằm triệt tiêu lợi thế phiếu ảo của các bản nhạc dài có nhiều phân đoạn trong kho.
-2. **Bỏ phiếu trọng số suy giảm theo hàm mũ**: Mỗi lát cắt khớp đóng góp trọng số với hằng số suy giảm $\sigma = 0{,}15$:
-   $$S(s) = \sum_{u \in \mathcal{U}_s} \exp\left(-\frac{d_{u, s}^2}{\sigma}\right), \quad S_{\text{norm}}(s) = \frac{S(s)}{U}$$
-   Các bài hát được xếp hạng theo $S(s)$ giảm dần, sau đó theo trung bình bình phương khoảng cách của $3$ lát cắt gần nhất $d_{\text{top3}}^2(s)$ và giá trị nhỏ nhất $d_{\min}^2(s)$ tăng dần.
-3. **Quy tắc phân định hai tầng cho bản ghi ngoài cơ sở dữ liệu** (`app.py`, `step4_inference.py`): Đặt tỷ số áp đảo giữa hạng $1$ và hạng $2$ là $R_{1/2} = S(s_1) / \max\big(S(s_2), 10^{-6}\big)$. Bản ghi được xác nhận trùng khớp khi thỏa mãn:
-   $$\text{Recognized} \iff \Big(S_{\text{norm}}(s_1) \ge 0{,}42 \;\land\; d_{\text{top3}}^2(s_1) \le 0{,}03\Big) \;\lor\; \Big(S_{\text{norm}}(s_1) \ge 0{,}25 \;\land\; R_{1/2} \ge 1{,}50 \;\land\; d_{\text{top3}}^2(s_1) \le 0{,}05\Big)$$
-   Nếu không thỏa mãn, hệ thống cảnh báo bản ghi ngoài cơ sở dữ liệu và chuyển sang chế độ đề xuất $5$ bản nhạc tương đồng nhất kèm độ tương đồng góc $\cos\theta = 1 - d_{\text{top3}}^2 / 2$.
+1. **Khử trùng lặp theo từng lát cắt và điểm tổng quát**: Trong $K = 10$ láng giềng ở lát cắt thứ $u$, mỗi bài hát $s$ chỉ giữ lại duy nhất bình phương khoảng cách nhỏ nhất $d_{u, s}^2$ để tính điểm tổng quát với $\sigma = 0{,}15$:
+   $$S_{\text{bag}}(s) = \sum_{u \in \mathcal{U}_s} \exp\left(-\frac{d_{u, s}^2}{0{,}15}\right), \quad S_{\text{norm}}(s) = \frac{S_{\text{bag}}(s)}{U}$$
+2. **Tái dựng mốc thời gian và ghép cụm đồng bộ độ lệch**: Từ hậu tố `_seg_` và `_tempo` trong `mapping.json`, mốc thời gian lưu kho của từng láng giềng được tính bởi $t_{\text{kho}} = k \cdot H_{\text{kho}} \cdot r_{\text{tempo}}$ ($H_{\text{kho}} = 2{,}5\text{ giây}$ với tệp `.npy` của `GTZAN`; $H_{\text{kho}} = 1{,}0\text{ giây}$ với bài nạp qua `add_tracks.py`). Dùng cửa sổ trượt có độ rộng $2\delta = 3{,}0\text{ giây}$ ($\delta = 1{,}5\text{ giây}$) trên tập độ lệch $\Delta t = t_{\text{kho}} - t_u$ (mỗi lát cắt truy vấn $u$ chỉ lấy tối đa một khoảng cách nhỏ nhất trong cửa sổ), hệ thống tìm cụm cực đại $\mathcal{C}_s^*$ với hằng số suy giảm hẹp $\sigma_{\text{sync}} = 0{,}06$:
+   $$S_{\text{sync}}(s) = \sum_{u \in \mathcal{C}_s^*} \exp\left(-\frac{d_{u, s}^2}{0{,}06}\right), \quad S_{\text{sync, norm}}(s) = \frac{S_{\text{sync}}(s)}{U}$$
+   Cùng các đặc trưng cụm gồm số lát cắt đồng bộ $N_{\text{sync}}(s)$, số mốc kho duy nhất $N_{\text{db}}(s)$, độ trải thời gian $\Delta T_{\text{span}}(s)$ và trung bình $3$ bình phương khoảng cách nhỏ nhất trong cụm $d_{\text{sync, top3}}^2(s)$.
+3. **Điểm xếp hạng kết hợp**: Các ứng viên được xếp hạng giảm dần theo
+   $$S_{\text{rank}}(s) = 0{,}30 \cdot S_{\text{bag}}(s) + 0{,}70 \cdot S_{\text{sync}}(s)$$
+   và phá hòa theo $S_{\text{sync}}(s)$ giảm dần, sau đó theo $d_{\text{top3}}^2(s)$ và $d_{\min}^2(s)$ tăng dần.
+4. **Quy tắc xác thực ba tầng**: Đặt $R_{\text{bag}} = S_{\text{bag}}(s_1) / \max_{j \ge 2} S_{\text{bag}}(s_j)$ và $R_{\text{sync}} = S_{\text{sync}}(s_1) / \max_{j \ge 2} S_{\text{sync}}(s_j)$. Bản ghi được xác nhận trùng khớp khi thỏa mãn một trong ba điều kiện:
+   - **Tầng 1 (khớp mạnh toàn bài)**: $S_{\text{norm}}(s_1) \ge 0{,}42 \;\land\; d_{\text{top3}}^2(s_1) \le 0{,}030$.
+   - **Tầng 2 (đồng bộ thời gian)**:
+     $$\Big(N_{\text{sync}} \ge 6 \;\land\; N_{\text{db}} \ge 4 \;\land\; \Delta T_{\text{span}} \ge 4{,}0 \;\land\; S_{\text{sync, norm}} \ge 0{,}055 \;\land\; R_{\text{sync}} \ge 1{,}50 \;\land\; d_{\text{sync, top3}}^2 \le 0{,}055\Big)$$
+     $$\lor\;\Big(N_{\text{sync}} \ge 6 \;\land\; N_{\text{db}} \ge 5 \;\land\; \Delta T_{\text{span}} \ge 5{,}0 \;\land\; S_{\text{sync, norm}} \ge 0{,}120 \;\land\; R_{\text{sync}} \ge 1{,}30 \;\land\; d_{\text{sync, top3}}^2 \le 0{,}050\Big)$$
+   - **Tầng 3 (dự phòng biến đổi tốc độ)**: $S_{\text{norm}}(s_1) \ge 0{,}35 \;\land\; R_{\text{bag}} \ge 2{,}00 \;\land\; d_{\text{top3}}^2(s_1) \le 0{,}025$.
+     Khi không thỏa mãn cả ba tầng, hệ thống cảnh báo chưa đủ độ tin cậy và đề xuất $5$ bản nhạc tương đồng nhất kèm độ tương đồng góc $\cos\theta = \max(0, 1 - d_{\text{top3}}^2 / 2) \times 100\%$.
 
 ---
 
 ## NHẬT KÝ 7: THUẬT TOÁN TẠO DỮ LIỆU KIỂM THỬ BA CẤP ĐỘ (`src/gen_test/`)
 
-Từ $32$ bài nhạc kiểm thử nạp trong kho dữ liệu, hệ thống trích ngẫu nhiên một đoạn dài $T_{\text{clip}} \sim \mathcal{U}(30{,}0;\, 60{,}0)\text{ giây}$ và lồng ghép tạp âm từ `ESC-50` theo tỷ số biên độ hiệu dụng cục bộ $\beta_k$:
+Từ $50$ bài nhạc kiểm thử nạp trong kho dữ liệu, hệ thống trích ngẫu nhiên một đoạn dài $T_{\text{clip}} \sim \mathcal{U}(30{,}0;\, 60{,}0)\text{ giây}$ và lồng ghép tạp âm từ `ESC-50` theo tỷ số biên độ hiệu dụng cục bộ $\beta_k$:
 
 $$\alpha_k = \beta_k \cdot \frac{\text{RMS}_{\text{music}}^{(k)}}{\text{RMS}_{\text{sfx}}^{(k)} + \epsilon}, \quad y_{\text{mixed}}[n] = x[n] + \sum_{k} \alpha_k s_k[n - n_k]$$
 

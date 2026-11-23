@@ -5,163 +5,230 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
+
 def get_default_paths():
-    """
-    Xác định đường dẫn tương đối chính xác đến thư mục result/ 
-    dù người dùng chạy lệnh từ thư mục gốc hay bên trong src/testing/
-    """
-    # Đường dẫn đến thư mục chứa file script hiện tại (src/testing/)
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    # Đường dẫn thư mục gốc dự án (lùi 2 cấp từ src/testing/)
     project_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
 
-    # Các vị trí khả dĩ của file CSV
     candidate_csvs = [
+        os.path.join(project_root, "result", "benchmark_results_objective.csv"),
         os.path.join(project_root, "result", "benchmark_results.csv"),
-        os.path.join(project_root, "result", "benchmark_results_2.csv"),
         os.path.join(project_root, "benchmark_results.csv"),
-        os.path.join(script_dir, "benchmark_results.csv")
+        os.path.join(script_dir, "benchmark_results.csv"),
     ]
-    
+
     default_csv = candidate_csvs[0]
     for p in candidate_csvs:
         if os.path.exists(p):
             default_csv = p
             break
 
-    default_out = os.path.join(project_root, "result", "benchmark_chart.png")
+    if os.path.basename(default_csv) == "benchmark_results_objective.csv":
+        default_out = os.path.join(project_root, "result", "benchmark_chart_objective.png")
+    else:
+        default_out = os.path.join(project_root, "result", "benchmark_chart.png")
+
     return default_csv, default_out
 
+
 def detect_scenario(filename: str) -> str:
-    """
-    Tự động phân loại kịch bản dựa trên tiền tố hoặc từ khóa trong tên file.
-    """
     fn = filename.lower()
     if 'extreme' in fn:
         return 'Extreme'
-    elif 'hard' in fn:
+    if 'hard' in fn:
         return 'Hard'
-    elif 'eval' in fn or 'normal' in fn:
+    if 'eval' in fn or 'normal' in fn:
         return 'Normal SFX'
-    elif 'clean' in fn:
+    if 'clean' in fn:
         return 'Clean Audio'
-    elif 'gaussian' in fn or 'white' in fn:
+    if 'gaussian' in fn or 'white' in fn:
         return 'Gaussian Noise'
-    elif 'ambient' in fn:
+    if 'ambient' in fn:
         return 'Ambient Noise'
-    else:
-        match = re.match(r'^([a-zA-Z0-9]+)_', filename)
-        return match.group(1).capitalize() if match else 'Other'
+    match = re.match(r'^([a-zA-Z0-9]+)_', filename)
+    return match.group(1).capitalize() if match else 'Other'
+
 
 def plot_benchmark_from_csv(csv_path: str, output_img: str):
     if not os.path.exists(csv_path):
-        print(f"[LỖI] Không tìm thấy file CSV tại: {csv_path}")
+        print(f"[LỖI] Không tìm thấy tệp CSV tại: {csv_path}")
         return
 
     df = pd.read_csv(csv_path)
     required_cols = {'filename', 'is_top1', 'is_top3', 'is_top5', 'is_top10', 'latency_sec'}
     if not required_cols.issubset(df.columns):
-        print(f"[LỖI] File CSV thiếu các cột bắt buộc: {required_cols - set(df.columns)}")
+        print(f"[LỖI] Tệp CSV thiếu các cột bắt buộc: {required_cols - set(df.columns)}")
         return
 
-    # Tự động gán nhãn kịch bản nếu trong CSV chưa có cột 'scenario'
-    if 'scenario' not in df.columns:
-        df['scenario'] = df['filename'].apply(detect_scenario)
+    has_ood_col = 'is_ood' in df.columns
+    has_e2e_col = 'is_e2e_top1' in df.columns
 
-    # Thứ tự ưu tiên hiển thị các kịch bản trên trục hoành
-    order_priority = ['Clean Audio', 'Normal SFX', 'Ambient Noise', 'Hard', 'Gaussian Noise', 'Extreme']
-    scenarios_present = [s for s in order_priority if s in df['scenario'].unique()]
-    for s in df['scenario'].unique():
+    in_db = df[df['is_ood'] == 0].copy() if has_ood_col else df.copy()
+    ood_df = df[df['is_ood'] == 1].copy() if has_ood_col else pd.DataFrame()
+
+    if in_db.empty:
+        print("[LỖI] Không có mẫu trong cơ sở dữ liệu để vẽ biểu đồ.")
+        return
+
+    if 'scenario' not in in_db.columns:
+        in_db['scenario'] = in_db['filename'].apply(detect_scenario)
+
+    order_priority = [
+        'Clean Audio',
+        'Normal SFX',
+        'GTZAN Normal (hop 2.5s)',
+        'Ambient Noise',
+        'Short Query',
+        'Real-World Noise',
+        'Hard',
+        'GTZAN Hard (hop 2.5s)',
+        'Gaussian Noise',
+        'Extreme',
+    ]
+    scenarios_present = [s for s in order_priority if s in in_db['scenario'].unique()]
+    for s in in_db['scenario'].unique():
         if s not in scenarios_present:
             scenarios_present.append(s)
 
-    # 1. Thống kê và in bảng số liệu ra màn hình
     summary_data = []
-    print("\n" + "=" * 85)
-    print(f"TỔNG HỢP HIỆU NĂNG TỰ ĐỘNG TỪ FILE: {os.path.basename(csv_path)}")
-    print(f"Thư mục nguồn: {os.path.dirname(os.path.abspath(csv_path))}")
-    print("=" * 85)
-    print(f"{'Kịch bản (Scenario)':<18} | {'Số mẫu':<6} | {'Top-1':<8} | {'Top-3':<8} | {'Top-5':<8} | {'Top-10':<8} | {'Độ trễ TB'}")
-    print("-" * 85)
+    print("\n" + "=" * 96)
+    print(f"TỔNG HỢP HIỆU NĂNG TỪ TỆP: {os.path.basename(csv_path)}")
+    print("=" * 96)
+    if has_e2e_col:
+        print(
+            f"{'Kịch bản':<22} | {'N':>3} | {'App H1':>7} | {'Đóng H1':>7} | "
+            f"{'Top-3':>7} | {'Top-5':>7} | {'Top-10':>7} | {'Nhầm':>6} | {'TB (s)':>6}"
+        )
+    else:
+        print(
+            f"{'Kịch bản':<22} | {'N':>3} | {'Top-1':>7} | {'Top-3':>7} | "
+            f"{'Top-5':>7} | {'Top-10':>7} | {'TB (s)':>6}"
+        )
+    print("-" * 96)
 
     for sc in scenarios_present:
-        group = df[df['scenario'] == sc]
+        group = in_db[in_db['scenario'] == sc]
         n = len(group)
         if n == 0:
             continue
-        
-        t1 = (group['is_top1'].sum() / n) * 100
-        t3 = (group['is_top3'].sum() / n) * 100
-        t5 = (group['is_top5'].sum() / n) * 100
-        t10 = (group['is_top10'].sum() / n) * 100
+
+        t1 = group['is_top1'].mean() * 100
+        t3 = group['is_top3'].mean() * 100
+        t5 = group['is_top5'].mean() * 100
+        t10 = group['is_top10'].mean() * 100
         lat = group['latency_sec'].mean()
-        
-        print(f"{sc:<18} | {n:<6} | {t1:>6.2f}% | {t3:>6.2f}% | {t5:>6.2f}% | {t10:>6.2f}% | {lat:>6.2f}s")
-        summary_data.append({
+
+        row = {
             'scenario': sc,
             'count': n,
             'top1': t1,
             'top3': t3,
             'top5': t5,
             'top10': t10,
-            'latency': lat
-        })
-    print("=" * 85)
+            'latency': lat,
+        }
+        if has_e2e_col:
+            e2e = group['is_e2e_top1'].mean() * 100
+            wa = group['is_wrong_accept'].mean() * 100 if 'is_wrong_accept' in group.columns else 0.0
+            row['e2e_top1'] = e2e
+            row['wrong_accept'] = wa
+            print(
+                f"{sc:<22} | {n:3d} | {e2e:6.2f}% | {t1:6.2f}% | "
+                f"{t3:6.2f}% | {t5:6.2f}% | {t10:6.2f}% | {wa:5.2f}% | {lat:5.2f}s"
+            )
+        else:
+            print(
+                f"{sc:<22} | {n:3d} | {t1:6.2f}% | {t3:6.2f}% | "
+                f"{t5:6.2f}% | {t10:6.2f}% | {lat:5.2f}s"
+            )
+        summary_data.append(row)
 
-    # 2. Vẽ biểu đồ trực quan hóa
-    labels = [d['scenario'] for d in summary_data]
-    top1 = [d['top1'] for d in summary_data]
-    top3 = [d['top3'] for d in summary_data]
-    top5 = [d['top5'] for d in summary_data]
-    top10 = [d['top10'] for d in summary_data]
+    ood_subtitle = ""
+    if not ood_df.empty and 'is_recognized' in ood_df.columns:
+        n_ood = len(ood_df)
+        true_reject = int((ood_df['is_recognized'] == 0).sum())
+        ood_rate = (true_reject / n_ood) * 100
+        ood_subtitle = f" | Ngoài kho: chặn đúng {true_reject}/{n_ood} ({ood_rate:.1f}%)"
+        print("-" * 96)
+        print(f"NHÓM NGOÀI CƠ SỞ DỮ LIỆU (N={n_ood}): Chặn đúng {true_reject}/{n_ood} ({ood_rate:.2f}%)")
+    print("=" * 96)
 
+    labels = [f"{d['scenario']}\n(N={d['count']})" for d in summary_data]
     x = np.arange(len(labels))
-    width = 0.18
 
-    fig_width = max(8.5, len(labels) * 2.6)
-    fig, ax = plt.subplots(figsize=(fig_width, 5.5))
+    if has_e2e_col:
+        series = [
+            ('Xác thực app.py (Hạng 1)', [d['e2e_top1'] for d in summary_data], '#1b3b6f'),
+            ('Xếp hạng đóng (Hạng 1)', [d['top1'] for d in summary_data], '#2b5c8f'),
+            ('3 kết quả đầu', [d['top3'] for d in summary_data], '#4682b4'),
+            ('5 kết quả đầu', [d['top5'] for d in summary_data], '#5f9ea0'),
+            ('10 kết quả đầu', [d['top10'] for d in summary_data], '#87ceeb'),
+        ]
+        width = 0.155
+        fig_width = max(10.5, len(labels) * 3.4)
+    else:
+        series = [
+            ('Hạng 1 (%)', [d['top1'] for d in summary_data], '#2b5c8f'),
+            ('3 kết quả đầu (%)', [d['top3'] for d in summary_data], '#4682b4'),
+            ('5 kết quả đầu (%)', [d['top5'] for d in summary_data], '#5f9ea0'),
+            ('10 kết quả đầu (%)', [d['top10'] for d in summary_data], '#87ceeb'),
+        ]
+        width = 0.18
+        fig_width = max(9.5, len(labels) * 3.0)
 
-    r1 = ax.bar(x - 1.5 * width, top1, width, label='Top-1 Acc (%)', color='#2b5c8f')
-    r2 = ax.bar(x - 0.5 * width, top3, width, label='Top-3 Rate (%)', color='#4682b4')
-    r3 = ax.bar(x + 0.5 * width, top5, width, label='Top-5 Rate (%)', color='#5f9ea0')
-    r4 = ax.bar(x + 1.5 * width, top10, width, label='Top-10 Rate (%)', color='#87ceeb')
+    fig, ax = plt.subplots(figsize=(fig_width, 5.8))
+    n_bars = len(series)
+    offsets = (np.arange(n_bars) - (n_bars - 1) / 2.0) * width
+
+    def format_pct(val: float) -> str:
+        if val <= 0:
+            return '0%'
+        if abs(val - round(val)) < 1e-6:
+            return f'{int(round(val))}%'
+        return f'{val:.1f}%'
+
+    for offset, (bar_label, values, color) in zip(offsets, series):
+        rects = ax.bar(x + offset, values, width * 0.94, label=bar_label, color=color)
+        for rect in rects:
+            h = rect.get_height()
+            ax.annotate(
+                format_pct(h),
+                xy=(rect.get_x() + rect.get_width() / 2, h),
+                xytext=(0, 3),
+                textcoords="offset points",
+                ha='center',
+                va='bottom',
+                fontsize=8,
+                fontweight='bold',
+            )
 
     ax.set_ylabel('Tỷ lệ nhận diện (%)', fontsize=12, fontweight='bold')
-    ax.set_title(f'Đánh giá hiệu năng nhận diện hệ thống theo kịch bản nhiễu (Benchmark)\n(Tổng số mẫu phân tích: N = {len(df)})', 
-                 fontsize=13, fontweight='bold', pad=15)
+    ax.set_title(
+        f'Đánh giá hiệu năng nhận diện hệ thống theo kịch bản tạp âm\n'
+        f'(Mẫu trong kho: N = {len(in_db)}{ood_subtitle})',
+        fontsize=13,
+        fontweight='bold',
+        pad=14,
+    )
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=11, fontweight='semibold')
     ax.set_ylim(0, 118)
-    ax.legend(loc='upper right', frameon=True)
+    ax.legend(loc='upper right', frameon=True, fontsize=9.5)
     ax.grid(axis='y', linestyle='--', alpha=0.5)
 
-    def autolabel(rects):
-        for rect in rects:
-            height = rect.get_height()
-            text = f'{height:.1f}%' if height > 0 else '0%'
-            ax.annotate(text,
-                        xy=(rect.get_x() + rect.get_width() / 2, height),
-                        xytext=(0, 4), textcoords="offset points",
-                        ha='center', va='bottom', fontsize=8.5, fontweight='bold')
-
-    autolabel(r1)
-    autolabel(r2)
-    autolabel(r3)
-    autolabel(r4)
-
-    # Đảm bảo thư mục đích tồn tại
     os.makedirs(os.path.dirname(os.path.abspath(output_img)), exist_ok=True)
     plt.tight_layout()
     plt.savefig(output_img, dpi=300)
     plt.close()
     print(f"\n[THÀNH CÔNG] Biểu đồ đã được xuất ra tại: {output_img}\n")
 
+
 if __name__ == '__main__':
     default_csv, default_out = get_default_paths()
 
-    parser = argparse.ArgumentParser(description="Tự động đọc CSV trong thư mục result/ và vẽ biểu đồ benchmark.")
-    parser.add_argument('--csv', type=str, default=default_csv, help="Đường dẫn file CSV kết quả")
-    parser.add_argument('--out', type=str, default=default_out, help="Đường dẫn file ảnh biểu đồ xuất ra")
+    parser = argparse.ArgumentParser(description="Đọc tệp kết quả kiểm thử CSV và vẽ biểu đồ hiệu năng.")
+    parser.add_argument('--csv', type=str, default=default_csv, help="Đường dẫn tệp CSV kết quả")
+    parser.add_argument('--out', type=str, default=default_out, help="Đường dẫn tệp ảnh biểu đồ xuất ra")
     args = parser.parse_args()
 
     plot_benchmark_from_csv(args.csv, args.out)
