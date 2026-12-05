@@ -1,6 +1,6 @@
 # Hệ Thống Nhận Diện Âm Nhạc Kháng Nhiễu và Phân Tích Đặc Trưng Âm Học
 
-Hệ thống nhận diện âm nhạc trong môi trường tạp âm video và phân tích đặc trưng âm học đa chiều, kết hợp giữa học biểu diễn bằng mạng tích chập hai chiều **Siamese**, chỉ mục tìm kiếm véc-tơ láng giềng gần nhất **FAISS** (`IndexFlatL2`), thuật toán quét hai lượt thích ứng kèm đồng bộ thời gian, và phân hệ xử lý tín hiệu số thích ứng (`HPSS`, `Chroma CENS`, `Krumhansl-Schmuckler`).
+Hệ thống nhận diện âm nhạc trong môi trường tạp âm video và phân tích đặc trưng âm học đa chiều, kết hợp giữa học biểu diễn bằng mạng tích chập hai chiều **Siamese**, chỉ mục tìm kiếm véc-tơ láng giềng gần nhất **FAISS** (`IndexFlatL2`), thuật toán quét hai lượt thích ứng kèm đồng bộ thời gian, phân hệ xử lý tín hiệu số thích ứng (`HPSS`, `Chroma CENS`, `Krumhansl-Schmuckler`), và mạng tích chập gán nhãn ngữ nghĩa độc lập ShortChunkTagNet (MTAT, 50 nhãn)
 
 Kho mã nguồn duy trì song song **Phiên bản 2 (hệ thống chính thức)** và **Phiên bản 1 (bản đối chứng kèm nghiên cứu điển hình về giới hạn tái sử dụng biểu diễn trên 102 nhãn)**.
 
@@ -20,7 +20,11 @@ Kho mã nguồn duy trì song song **Phiên bản 2 (hệ thống chính thức)
   - **Ước lượng chủ âm:** Trích `Chroma CENS` trên riêng luồng hòa âm và đối sánh tương quan Pearson với `24` mẫu âm giai `Krumhansl-Schmuckler`.
   - **Phân tầng năng lượng biểu cảm:** Kết hợp biên độ hiệu dụng, tỷ số bộ gõ và trọng tâm phổ trung bình.
 
-- **Nghiên cứu điển hình phản biện thực nghiệm (Phiên bản 1 — Nhánh phân loại 102 nhãn):**
+- **Phân hệ phân loại nhãn ngữ nghĩa âm nhạc Phiên bản 2 (`src/tagger_v2.py`, `src/train_tagger_v2.py`):**
+  - Tách độc lập hoàn toàn khỏi mạng đối sánh Siamese bằng kiến trúc `ShortChunkTagNet` (`3,09` triệu tham số, `7` khối tích chập $3\times 3$, giữ `13` bước thời gian kết hợp tầng chú ý), dùng chung sóng âm `22.050 Hz` đã giải mã một lần của Phân hệ 1 và chuẩn hóa phổ phân vị `95%` (chặn trần `8.000 Hz`).
+  - Thực nghiệm đối chứng có kiểm soát trên `21.083` đoạn `MTAT` sạch rò rỉ (chia chuẩn `0–b / c / d–f`): vượt nhánh đóng băng `SiameseNetworkV2` trên tuyệt đối `50/50` nhãn, đạt **`ROC-AUC = 0,9088`** (`+0,0692`) và **`PR-AUC = 0,4420`** (`+0,1345`, tăng tương đối `43,8%`); riêng nhóm nhạc cụ tăng `PR-AUC` tới `+0,2128`.
+  - Áp dụng tổng hợp lai theo tỷ lệ `25%` lát cắt đỉnh, chốt chặn khoảng lặng (`RMS < 1e-4`) và giao diện hiển thị hai tầng (nhãn khẳng định theo ngưỡng $F_1$ và gợi ý cận ngưỡng) trong `app_v2.py` với độ trễ trung vị **`458,0 ms/bài`** trên CP
+- **Nghiên cứu điển hình phản biện thực nghiệm (Phiên bản 1 — Nhánh phân loại 102 **
   - Thực nghiệm tái sử dụng véc-tơ `128` chiều đóng băng từ mạng Siamese bản 1 trên `18.486` bản thu `MTG-Jamendo` qua `40` vòng lặp (độ lỗi kiểm định: `0,7615`).
   - Chứng minh định lượng nguyên nhân thất bại của nhánh gán nhãn nhạc cụ vi mô (thô hóa thời gian qua `4` tầng `MaxPool2d(2, 2)` còn `371,52 ms/bước`, nút thắt nén tuyến tính `208` lần `26.624 -> 128`, rò rỉ đồng biến thiên đầu ra, lỗi trích xuất `5,0 giây` đầu và kích hoạt chéo chuỗi con).
 
@@ -34,6 +38,9 @@ E:\Project1\
 │   ├── siamese_best_epoch.pth              # Trọng số Siamese bản 1 (độ lỗi kiểm định: 0,0803)
 │   └── music_tagger_extended_best.pth      # Trọng số phân loại đa nhiệm 102 nhãn bản 1
 ├── checkpoints_v2/
+|   ├── tagger_v2_shortchunk_best.pth         # Trọng số ShortChunkTagNet chính thức (Test ROC/PR: 0,9088 / 0,4420)
+|   ├── tagger_v2_meta.json                   # Danh sách 50 nhãn MTAT và bộ ngưỡng hiệu chuẩn F1
+|   └── tagger_v2_probe_best.pth              # Trọng số đối chứng Nhánh A (đóng băng Siamese v2)
 │   └── siamese_v2_best.pth                 # Trọng số Siamese bản 2 chính thức (hạng 1 kiểm định: 91,88%)
 ├── database/
 │   ├── mapping.json                        # Bảng ánh xạ kho bản 1 (19.306 véc-tơ)
@@ -58,6 +65,12 @@ E:\Project1\
 │   ├── benchmark_chart_objective.png                    # Biểu đồ đối chứng bản 1
 │   ├── loss_curve.png                                   # Đường cong hội tụ bản 1
 │   └── tagger_loss_curves.png                           # Đường cong hội tụ nhánh 102 nhãn trên MTG-Jamendo
+|   ├── tagger_v2_comparison_df.csv                      # Bảng đối chứng 50 nhãn giữa Nhánh A và Nhánh B trên MTAT (d-f)
+|   ├── tagger_v2_loss_curves.png                        # Đường cong hội tụ và chỉ số kiểm định ShortChunkTagNet
+|   ├── tagger_v2_probe_result.json                      # Kết quả chi tiết Nhánh A trên MTAT
+|   ├── tagger_v2_shortchunk_result.json                 # Kết quả chi tiết Nhánh B chuẩn trên MTAT
+|   ├── tagger_v2_shortchunk_pw6_result.json             # Kết quả đối chứng cân bằng lớp (pos_weight_cap = 6,0)
+|   └── eval_tagger_v2_local.csv                         # Kết quả kiểm thử mù cục bộ trên 20 bản nhạc
 ├── src/
 │   ├── features_v2.py                      # LogMelExtractorV2 (phân vị 95%) và SiameseNetworkV2 (bản 2)
 │   ├── train_siamese_v2.py                 # Đường ống huấn luyện động và hàm mất mát bán khó đối xứng (bản 2)
@@ -73,6 +86,8 @@ E:\Project1\
 │   ├── step4_inference.py                  # Truy vấn dòng lệnh bản 1
 │   ├── train_val.py                        # Huấn luyện Siamese bản 1
 │   └── check_npy.py                        # Kiểm tra tệp phổ đã lưu
+|   ├── tagger_v2.py                        # Kiến trúc ShortChunkTagNet, tổng hợp lai 25% và suy luận Phân hệ 2
+|   └── train_tagger_v2.py                  # Đường ống tạo bộ đệm MTAT và huấn luyện đối chứng Nhánh A / Nhánh B
 ├── tests/
 │   ├── diagnosis/
 │   │   ├── calibrate_ood_v2.py             # Hiệu chuẩn ngưỡng lượt 1 và lượt 2 (--deep) cho bản 2
@@ -95,12 +110,13 @@ E:\Project1\
 │       ├── batch_eval.py                   # Đánh giá hàng loạt bản 1
 │       ├── batch_profile.py                # Đánh giá phân hệ hồ sơ âm nhạc
 │       └── plot_benchmark.py               # Vẽ biểu đồ kết quả từ tệp CSV
-├── app_v2.py                               # Ứng dụng web chính thức Phiên bản 2 (Streamlit)
-├── app.py                                  # Ứng dụng web đối chứng Phiên bản 1 (Streamlit)
-├── math.md                                 # Cơ sở toán học và đặc tả thuật toán bản 1 và bản 2
-├── requirements.txt                        # Danh sách thư viện phụ thuộc đã khóa phiên bản
-├── .gitignore                              # Loại trừ kho âm thanh nặng, môi trường ảo và tệp tạm
-└── README.md                               # Tài liệu hướng dẫn dự án
+|       └── eval_tagger_v2.py               # Kiểm thử mù cục bộ, chẩn đoán đầu ra thô và đo độ trễ Phân hệ 2
+├── app_v2.py                           # Ứng dụng web chính thức Phiên bản 2 (Streamlit)
+├── app.py                              # Ứng dụng web đối chứng Phiên bản 1 (Streamlit)
+├── math.md                             # Cơ sở toán học và đặc tả thuật toán bản 1 và bản 2
+├── requirements.txt                    # Danh sách thư viện phụ thuộc đã khóa phiên bản
+├── .gitignore                          # Loại trừ kho âm thanh nặng, môi trường ảo và tệp tạm
+└── README.md                           # Tài liệu hướng dẫn dự án
 ```
 
 ---
@@ -158,6 +174,16 @@ python tests/testing/batch_eval_v2.py --test_dir test_queries_yt_extreme --ood_d
 python tests/diagnosis/calibrate_ood_v2.py --deep --test_dir test_queries_yt_extreme --ood_dir ood_queries
 ```
 
+### 5. Kiểm thử mù cục bộ Phân hệ 2 (`ShortChunkTagNet`)
+
+```bash
+# Kiểm thử hàng loạt trên thư mục nhạc cục bộ (mặc định tổng hợp lai 25% đỉnh trên 8 hoặc 16 lát cắt)
+python tests/diagnosis/eval_tagger_v2.py --dirs new_music
+
+# Chẩn đoán chi tiết giá trị đầu ra thô trên bản độc tấu cụ thể
+python tests/diagnosis/eval_tagger_v2.py --files "duong_dan_tep" --show_logits
+```
+
 ---
 
 ## Báo cáo hiệu năng thực nghiệm
@@ -199,6 +225,17 @@ Kho `database_v2` sạch `1.049` bài duy nhất (`31.368` véc-tơ), bộ ngư�
 
 - **Sai lệch đo sơ bộ trên `2.772` mẫu cuối (`84,34%` trùng tập huấn luyện):** Tỷ lệ trúng trong `3` dự đoán đầu lần lượt là Thể loại `66,13%`, Kỹ thuật `66,16%`, Nhạc cụ `46,28%`, Sắc thái `29,11%` (không có giá trị tổng quát hóa độc lập).
 - **Kết luận thực nghiệm ngoài tập huấn luyện:** Kiểm chứng trên các bản độc tấu vĩ cầm, trung cầm, trống và giọng hát cho thấy bốn tầng `MaxPool2d(2, 2)` kết hợp nén tuyến tính `208` lần (`26.624 -> 128`), trích xuất chỉ `5,0 giây` đầu mỗi bài và lỗi so khớp chuỗi con trên `MTG-Jamendo` gây rò rỉ đồng biến thiên đầu ra ($\Delta z \approx +0{,}8$ đến $+1{,}0$), khiến mọi biện pháp hậu xử lý ngưỡng đều thất bại. Chi tiết cơ sở toán học và phân tích định lượng được trình bày tại `math.md`.
+
+### 4. Đối chứng Phân hệ 2 (`ShortChunkTagNet` trên `MTAT` và kiểm thử mù cục bộ)
+
+| Cấu hình mô hình (`MTAT`, `50` nhãn)                                 | Vòng tối ưu | Tập kiểm định `c` (`ROC / PR`) | Tập kiểm thử mù `d–f` (`ROC / PR`) | Chênh lệch so với Nhánh A |
+| :------------------------------------------------------------------- | :---------: | :----------------------------: | :--------------------------------: | :-----------------------: |
+| **Nhánh A:** Đóng băng `SiameseNetworkV2` (`46.130` tham số)         |    `29`     |       `0,8432 / 0,3302`        |         `0,8396 / 0,3074`          |       Mốc đối chứng       |
+| **Nhánh B (Chính thức):** `ShortChunkTagNet` chuẩn (`3,09M` tham số) |    `33`     |       `0,9061 / 0,4405`        |       **`0,9088 / 0,4420`**        |  **`+0,0692 / +0,1345`**  |
+| **Nhánh B (Đối chứng):** `ShortChunkTagNet` (`pos_weight_cap = 6,0`) |    `48`     |       `0,9073 / 0,4373`        |         `0,9085 / 0,4319`          |    `+0,0689 / +0,1245`    |
+
+- **Kiểm thử mù cục bộ trên `20` bản nhạc ngoài tập huấn luyện (`eval_tagger_v2.py`):** Khắc phục dứt điểm các ca thất bại ở Phiên bản 1 (_Sad Violin Solo_ đạt `Violin 92,1%`, `Piano` giảm `10,8` lần còn `3,83%`; _Bach Cello Suite_ đạt `Cello 88,1%`; _Drum solo_ đạt `Drums 94,2%`; bắt đúng `7/7` bài có giọng hát và `0/13` báo nhầm giọng hát trên bài không lời). Độ trễ suy luận trên CPU đạt trung bình **`428,0 ms`**, trung vị **`458,0 ms`**.
+- **Giới hạn đã xác lập:** Độ phủ nhãn trên bản phối thương mại dày đặc và nhạc giao hưởng bị giới hạn bởi vốn từ `50` nhãn, băng thông nén `8.000 Hz` và cơ chế khuyết nhãn đồng thuận của tập `MTAT` (2009); được hỗ trợ trực quan trên `app_v2.py` bằng tầng gợi ý cận ngưỡng.
 
 ---
 

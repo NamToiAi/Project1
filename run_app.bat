@@ -7,6 +7,6 @@ call env\Scripts\activate
 
 :: 2. Khoi chay Streamlit App
 echo Dang khoi dong Web Demo...
-streamlit run app.py
+streamlit run app_v2.py
 
 pause

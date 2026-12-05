@@ -1,25 +1,25 @@
 # BÁO CÁO CƠ SỞ TOÁN HỌC VÀ ĐẶC TẢ THUẬT TOÁN
 
 **Đề tài**: Hệ thống nhận diện âm nhạc bằng mạng Siamese và FAISS trong môi trường tạp âm video ngẫu nhiên  
-**Kiến trúc đường ống chính thức (Phiên bản 2)**: Học trực tiếp trên phổ Log-Mel chuẩn hóa phân vị $95\%$ bằng mạng `SiameseNetworkV2`, lập chỉ mục `FAISS` đồng nhất bước nhảy $1{,}0\text{ giây}$ và suy luận quét hai lượt thích ứng kết hợp đồng bộ thời gian
+**_Kiến trúc đường ống chính thức (Phiên bản 2)_**: Học trực tiếp trên phổ Log-Mel chuẩn hóa phân vị $95\%$ bằng mạng SiameseNetworkV2, lập chỉ mục FAISS đồng nhất bước nhảy $1{,}0\text{ giây}$, suy luận quét hai lượt thích ứng kết hợp đồng bộ thời gian, phân tích tín hiệu số thích ứng và phân hệ gán nhãn ngữ nghĩa độc lập ShortChunkTagNet trên kho MTAT (50 nhãn).
 
 ---
 
 ## TỔNG QUAN LUỒNG DỮ LIỆU VÀ BIẾN ĐỔI TENSOR QUA CÁC GIAI ĐOẠN
 
-Hệ thống được thiết kế theo nguyên lý học biểu diễn kháng nhiễu trực tiếp trên tín hiệu hỗn hợp. Sau thực nghiệm thất bại ở khâu tiền xử lý lọc nhiễu bằng thuật toán xử lý tín hiệu số cổ điển, toàn bộ sóng âm hỗn hợp được đưa thẳng qua phép biến đổi thời gian – tần số để mạng Siamese tích chập hai chiều tự trích xuất các đặc trưng bất biến thông qua hàm mất mát bộ ba. Phần Nhật ký 1 đến Nhật ký 8 lưu trữ toàn bộ đặc tả nền tảng Phiên bản 1 và nghiên cứu điển hình về giới hạn biểu diễn; Nhật ký 9 đặc tả toàn bộ cải tiến toán học của Phiên bản 2 chính thức.
+Hệ thống được thiết kế theo nguyên lý học biểu diễn kháng nhiễu trực tiếp trên tín hiệu hỗn hợp. Sau thực nghiệm thất bại ở khâu tiền xử lý lọc nhiễu bằng thuật toán xử lý tín hiệu số cổ điển, toàn bộ sóng âm hỗn hợp được đưa thẳng qua phép biến đổi thời gian – tần số để mạng Siamese tích chập hai chiều tự trích xuất các đặc trưng bất biến thông qua hàm mất mát bộ ba. Phần Nhật ký 1 đến Nhật ký 8 lưu trữ toàn bộ đặc tả nền tảng Phiên bản 1 và nghiên cứu điển hình về giới hạn biểu diễn; Nhật ký 9 đặc tả toàn bộ cải tiến toán học của Phân hệ 1 Phiên bản 2; Nhật ký 10 đặc tả thực nghiệm đối chứng hai nhánh và kiến trúc Phân hệ 2 Phiên bản 2 (ShortChunkTagNet).
 
-| Giai đoạn                    | Tên phân hệ                               | Biểu diễn toán học                                                            | Kích thước dữ liệu                                                                                      | Kiểu dữ liệu        |
-| :--------------------------- | :---------------------------------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ | :------------------ |
-| **Giai đoạn 1**              | Cắt cửa sổ trượt và hòa âm (bản 1 / 2)    | Sóng âm một chiều ($x_{\text{clean}}, x_{\text{noisy}}$)                      | $(L,) = (110250,)$                                                                                      | `float32`           |
-| **Giai đoạn 2 (đã loại bỏ)** | Lọc xung tạp âm đồng bộ nhịp              | Phân tách `HPSS` và cửa sổ suy giảm cosin bất đối xứng                        | $(110250,)$                                                                                             | `float32`           |
-| **Giai đoạn 3**              | Trích xuất phổ Log-Mel (đỉnh / phân vị)   | Ma trận phổ Mel một kênh $\mathbf{M}$                                         | $(C, H, W) = (1, 128, 216)$                                                                             | `float32`           |
-| **Giai đoạn 4**              | Lấy mẫu bộ ba tĩnh / cặp động theo lô     | Bộ ba $(\mathbf{B}_A, \mathbf{B}_P, \mathbf{B}_N)$ hoặc cặp $(\mathbf{B}_A, \mathbf{B}_P)$ | $(B, 1, 128, 216)$, $B = 32$                                                                            | `torch.FloatTensor` |
-| **Giai đoạn 5**              | Trích xuất véc-tơ nhúng Siamese           | Véc-tơ nhúng siêu cầu $\mathbf{e} = f_\theta(\mathbf{x})$                     | $(B, 128)$, $\|\mathbf{e}\|_2 = 1$                                                                      | `torch.FloatTensor` |
-| **Giai đoạn 6**              | Tối ưu hàm mất mát bộ ba / bán khó đối xứng | Khoảng cách Euclid bậc nhất $d(A, P), d(A, N)$                                | Vô hướng $\mathcal{L} \in \mathbb{R}^+$                                                                 | `torch.FloatTensor` |
-| **Giai đoạn 7**              | Tìm kiếm véc-tơ FAISS và quét hai lượt    | Chỉ mục bình phương khoảng cách Euclid $d^2$, đồng bộ thời gian hai lượt      | Chỉ mục $128$ chiều ($31.368$ véc-tơ bản 2)                                                             | `faiss.IndexFlatL2` |
-| **Giai đoạn 8**              | Kiểm thử đa phân đoạn                     | Tín hiệu kiểm thử dài $30\text{--}60\text{ giây}$ lồng hiệu ứng, thoại, nhiễu trắng | $[661500, 1323000]$ mẫu                                                                                 | `float32` (`.wav`)  |
-| **Giai đoạn 9**              | Phân tích hồ sơ âm nhạc                   | `HPSS`, `Chroma CENS` và mạng đa nhiệm $102$ nhãn (nghiên cứu điển hình)      | $\mathbf{E} \in \mathbb{R}^{N \times 128} \to (\mathbf{p}_g, \mathbf{p}_i, \mathbf{p}_m, \mathbf{p}_t)$ | `float32`           |
+| Giai đoạn                    | Tên phân hệ                                 | Biểu diễn toán học                                                                         | Kích thước dữ liệu                                       | Kiểu dữ liệu        |
+| :--------------------------- | :------------------------------------------ | :----------------------------------------------------------------------------------------- | :------------------------------------------------------- | :------------------ |
+| **Giai đoạn 1**              | Cắt cửa sổ trượt và hòa âm (bản 1 / 2)      | Sóng âm một chiều ($x_{\text{clean}}, x_{\text{noisy}}$)                                   | $(L,) = (110250,)$                                       | `float32`           |
+| **Giai đoạn 2 (đã loại bỏ)** | Lọc xung tạp âm đồng bộ nhịp                | Phân tách `HPSS` và cửa sổ suy giảm cosin bất đối xứng                                     | $(110250,)$                                              | `float32`           |
+| **Giai đoạn 3**              | Trích xuất phổ Log-Mel (đỉnh / phân vị)     | Ma trận phổ Mel một kênh $\mathbf{M}$                                                      | $(C, H, W) = (1, 128, 216)$                              | `float32`           |
+| **Giai đoạn 4**              | Lấy mẫu bộ ba tĩnh / cặp động theo lô       | Bộ ba $(\mathbf{B}_A, \mathbf{B}_P, \mathbf{B}_N)$ hoặc cặp $(\mathbf{B}_A, \mathbf{B}_P)$ | $(B, 1, 128, 216)$, $B = 32$                             | `torch.FloatTensor` |
+| **Giai đoạn 5**              | Trích xuất véc-tơ nhúng Siamese             | Véc-tơ nhúng siêu cầu $\mathbf{e} = f_\theta(\mathbf{x})$                                  | $(B, 128)$, $\|\mathbf{e}\|_2 = 1$                       | `torch.FloatTensor` |
+| **Giai đoạn 6**              | Tối ưu hàm mất mát bộ ba / bán khó đối xứng | Khoảng cách Euclid bậc nhất $d(A, P), d(A, N)$                                             | Vô hướng $\mathcal{L} \in \mathbb{R}^+$                  | `torch.FloatTensor` |
+| **Giai đoạn 7**              | Tìm kiếm véc-tơ FAISS và quét hai lượt      | Chỉ mục bình phương khoảng cách Euclid $d^2$, đồng bộ thời gian hai lượt                   | Chỉ mục $128$ chiều ($31.368$ véc-tơ bản 2)              | `faiss.IndexFlatL2` |
+| **Giai đoạn 8**              | Kiểm thử đa phân đoạn                       | Tín hiệu kiểm thử dài $30\text{--}60\text{ giây}$ lồng hiệu ứng, thoại, nhiễu trắng        | $[661500, 1323000]$ mẫu                                  | `float32` (`.wav`)  |
+| **Giai đoạn 9**              | Phân tích hồ sơ âm nhạc & Gán nhãn bản 2    | `HPSS`, `Chroma CENS`; bản 1 (`102` nhãn) và bản 2 `ShortChunkTagNet` (`50` nhãn `MTAT`)   | Bản 2: $(U, 1, 128, 216) \to \mathbf{p} \in (0, 1)^{50}$ | `float32`           |
 
 ---
 
@@ -396,3 +396,41 @@ Toàn bộ $999$ bài `GTZAN` ($25.965$ véc-tơ) và $50$ bài bổ sung qua `a
   $$n_{\text{yt}}[n] = \frac{s_{\text{speech}}[n]}{\text{RMS}(s_{\text{speech}})} + 0{,}631 \cdot \frac{s_{\text{sfx}}[n]}{\text{RMS}(s_{\text{sfx}})}$$
   Sau đó hòa trộn chính xác năng lượng tại mức thoại $-7{,}0\text{ dB}$, hỗn hợp YouTube chuẩn $-8{,}5\text{ dB}$ và dải kiểm thử điểm gãy $-12{,}0;\, -15{,}0;\, -18{,}0;\, -21{,}0\text{ dB}$ (tương ứng năng lượng tạp âm lớn gấp $15{,}85;\, 31{,}62;\, 63{,}10;\, 125{,}89$ lần nhạc nền).
 - **Ràng buộc thời lượng tối thiểu**: Với cửa sổ phân tích $5{,}0\text{ giây}$, đoạn truy vấn dài $T \in [5{,}0;\, 10{,}0]\text{ giây}$ chỉ sinh tối đa $1\text{--}6$ lát cắt ở lượt 1 và $1\text{--}11$ lát ở lượt 2 (không thể đạt ngưỡng $12$ lát của Tầng 2C), nên chỉ xác nhận tự động qua Tầng 1 hoặc Tầng 3 trong môi trường nhiễu nhẹ–vừa; các đoạn dưới $5{,}0\text{ giây}$ bị đệm khoảng lặng làm méo phổ nên nằm ngoài vùng vận hành tin cậy.
+
+---
+
+## NHẬT KÝ 10: TÁI THIẾT KẾ PHÂN HỆ 2 — ĐỐI CHỨNG HAI NHÁNH VÀ MẠNG `ShortChunkTagNet` (`tagger_v2.py`, `train_tagger_v2.py`)
+
+Nhằm tách bạch định lượng nút thắt biểu diễn của mạng đối sánh (được nêu giả thuyết ở Nhật ký 8) và xây dựng phân hệ gán nhãn ngữ nghĩa hoạt động độc lập trong `app_v2.py`, Phiên bản 2 triển khai thực nghiệm đối chứng có kiểm soát trên kho `MagnaTagATune` (`MTAT`, 2009) sạch rò rỉ.
+
+### 10.1. Chuẩn hóa dữ liệu `MTAT` và đồng bộ đường ống đầu vào
+
+- **Quy mô và chia tập chuẩn không rò rỉ**: Từ $25.863$ tệp âm thanh gốc ($29{,}1\text{ giây}$/đoạn), lọc giữ $21.083$ đoạn hợp lệ có ít nhất $1$ trong $50$ nhãn phổ biến nhất (bộ $50$ nhãn được chọn duy nhất trên tập huấn luyện để tránh rò rỉ thống kê). Chia cứng theo cấu trúc thư mục chuẩn của Won và cộng sự: tập huấn luyện `0–b` ($15.233$ đoạn), tập kiểm định `c` ($1.529$ đoạn) và tập kiểm thử mù `d–f` ($4.321$ đoạn).
+- **Đồng bộ trích xuất phổ với Phân hệ 1**: Dùng chung mảng sóng âm đơn kênh $f_s = 22.050\text{ Hz}$ giải mã một lần của Phân hệ 1, cửa sổ $5{,}0\text{ giây}$ ($110.250$ mẫu), $128$ dải Mel và chuẩn hóa theo phân vị năng lượng $95\%$ trên dải $[-60{,}0;\, +20{,}0]\text{ dB}$ (`LogMelExtractorV2`). Riêng tần số trần giới hạn tại $f_{\max} = 8.000\text{ Hz}$ để loại bỏ vùng phổ rỗng năng lượng do âm thanh `MTAT` nén ở tốc độ bit thấp ($32\text{ kbps}$).
+
+### 10.2. Thiết kế thực nghiệm đối chứng hai nhánh và kiến trúc `ShortChunkTagNet`
+
+Cả hai nhánh đều huấn luyện và đánh giá trên cùng bộ đệm `MTAT` và cùng thước đo chuẩn học thuật `ROC-AUC`, `PR-AUC` trung bình theo lớp:
+
+1. **Nhánh A (Đối chứng đóng băng `SiameseNetworkV2`, $46.130$ tham số)**: Khóa toàn bộ trọng số `siamese_v2_best.pth`, chỉ huấn luyện đầu dò hai tầng tuyến tính trên véc-tơ nhúng $128$ chiều trong $35$ vòng lặp.
+2. **Nhánh B (`ShortChunkTagNet` huấn luyện đầu cuối, $3.089.395$ tham số)**: Cải biên từ khung mạng tích chập đoạn ngắn `7` khối bộ lọc $3 \times 3$. Khác với bản gốc gộp cả hai trục $6$ lần rồi nén bằng gộp cực đại toàn cục, `ShortChunkTagNet` dừng gộp trục thời gian sau khối thứ $4$ để bảo toàn $T' = 13$ bước thời gian ($371{,}52\text{ ms/bước}$), sau đó nén trục tần số về $1$ và tổng hợp theo trục thời gian bằng **tầng chú ý có trọng số**:
+   $$\alpha_t = \frac{\exp\big(\mathbf{w}^\top \tanh(\mathbf{W}\mathbf{h}_t + \mathbf{b})\big)}{\sum_{k=1}^{13} \exp\big(\mathbf{w}^\top \tanh(\mathbf{W}\mathbf{h}_k + \mathbf{b})\big)}, \quad \mathbf{z}_{\text{att}} = \sum_{t=1}^{13} \alpha_t \mathbf{h}_t$$
+   Tầng chú ý cho phép mô hình tự gán trọng số lớn vào các khoảnh khắc nhạc cụ chủ đạo vang lên trong lát cắt $5{,}0\text{ giây}$. Mô hình huấn luyện $50$ vòng lặp với `AdamW` ($\text{lr}_0 = 10^{-3}$, lịch giảm cosin, kích thước lô $32$, che phổ ngẫu nhiên xác suất $0{,}5$, tắt ngẫu nhiên nơ-ron $0{,}4$).
+
+### 10.3. Kết quả đối chứng hai nhánh và cân bằng lớp đuôi dài
+
+- **Nhánh A (đóng băng `SiameseV2`, tối ưu vòng $29$)**: Tập kiểm định `c` đạt `ROC-AUC = 0,8432`, `PR-AUC = 0,3302`; tập kiểm thử mù `d–f` đạt `ROC-AUC = 0,8396`, `PR-AUC = 0,3074`.
+- **Nhánh B chuẩn (`pos_weight_cap = 0,0`, tối ưu vòng $33$ — bản triển khai chính thức)**: Tập kiểm định `c` đạt `ROC-AUC = 0,9061`, `PR-AUC = 0,4405`; tập kiểm thử mù `d–f` đạt **`ROC-AUC = 0,9088`**, **`PR-AUC = 0,4420`** (tăng $+0{,}0692$ và $+0{,}1345$, tương đương $+43{,}8\%$ `PR-AUC`, vượt Nhánh A trên tuyệt đối $50/50$ nhãn; riêng nhóm $14$ nhãn nhạc cụ tăng `PR-AUC` mạnh nhất $+0{,}2128$ từ $0{,}3476$ lên $0{,}5604$).
+- **Đối chứng cân bằng lớp (`pos_weight_cap = 6,0`, tối ưu vòng $48$)**: Tập kiểm thử mù `d–f` đạt `ROC-AUC = 0,9085`, `PR-AUC = 0,4319` (giảm $-0{,}0101$ `PR-AUC` so với bản chuẩn). Do $47/50$ nhãn trên tập huấn luyện `MTAT` có tỷ số âm/dương vượt quá $6{,}0$, việc áp trần trọng số làm mất phân tầng giữa nhãn phổ biến vừa với nhãn hiếm, đồng thời khuếch đại nhiễu nhãn đa thể hiện khi cắt lát ngẫu nhiên $5{,}0\text{ giây}$.
+
+### 10.4. Tổng hợp lai theo tỷ lệ $25\%$ đỉnh, hiệu chuẩn ngưỡng và cơ chế hiển thị hai tầng
+
+Khi suy luận trên bản nhạc có độ dài bất kỳ, hệ thống trích $U$ lát cắt $5{,}0\text{ giây}$ trải đều ($U = 8$ khi thời lượng $\le 90\text{ giây}$; $U = 16$ khi $> 90\text{ giây}$) thu ma trận xác suất $\mathbf{P} \in (0, 1)^{U \times 50}$. Phép tổng hợp lai áp dụng trung bình toàn bài cho nhóm thể loại, sắc thái và phủ định giọng hát, còn nhóm nhạc cụ và giọng hát lấy trung bình trên $k$ lát cắt cao nhất theo tỷ lệ cố định $25\%$ nhằm khớp đúng phân bố hiệu chuẩn trên đoạn `MTAT` ($2/8$ lát):
+
+$$k = \max\big(1, \, \text{round}(0{,}25 \cdot U)\big), \quad p_j^{\text{hybrid}} = \frac{1}{k} \sum_{r=1}^{k} P_{(r), j}$$
+
+Ngưỡng quyết định $\tau_j$ cho từng nhãn được tối ưu theo chỉ số $F_1$ trên tập kiểm định `c` dựa trên đúng quy tắc tổng hợp này. Trong `app_v2.py`, tín hiệu có biên độ hiệu dụng nhỏ hơn $10^{-4}$ được chặn sớm là khoảng lặng; nhóm phủ định giọng hát (`No Vocals`, có `PR-AUC` chỉ $0{,}05\text{--}0{,}09$ do gán nhãn không nhất quán trên `MTAT`) được ẩn khi hiển thị; đầu ra chia thành hai tầng gồm **nhãn khẳng định** ($p_j \ge \tau_j$) và **gợi ý cận ngưỡng** ($p_j / \tau_j \ge 0{,}60$ khi nhóm trống hoặc $\ge 0{,}80$ khi nhóm đã có nhãn, đồng thời $p_j \ge 0{,}15$), sắp xếp theo xác suất giảm dần.
+
+### 10.5. Kiểm chứng ranh giới mật độ lát cắt và nguyên nhân giới hạn trên bản phối dày
+
+Thử nghiệm đối chứng tăng mật độ suy luận từ $16$ lên $64$ lát cắt (phủ trọn $100\%$ thời lượng với bước nhảy $\approx 3{,}8\text{ giây}$, tương đương mốc $3{,}44\text{ giây}$ trên `MTAT`) trên $3$ bản thu thương mại (_Punkrocker_, _September_, _Someone Like You_) cho thấy độ trễ tăng $3{,}79$ lần ($473{,}6\text{ ms} \to 1.795{,}1\text{ ms}$) nhưng xác suất `guitar`/`drums` trên hai bản phối dày vẫn giữ dưới ngưỡng ($35{,}4\%/33{,}5\%$ và $37{,}5\%/43{,}6\%$), trong khi _Someone Like You_ lại tăng nhiễu `guitar` lên $46{,}3\%$. Kết quả này xác nhận sai số từ tiền xử lý và mật độ suy luận đã ở mức tối thiểu; giới hạn độ phủ trên bản phối dày chủ yếu bắt nguồn từ cơ chế đồng thuận nhãn khuyết của trò chơi `TagATune` (nhiều bản phối có giọng hát bị bỏ sót nhãn nhạc cụ đệm), thiên lệch tiên nghiệm năm 2009 và vốn từ $50$ nhãn của `MTAT`.
